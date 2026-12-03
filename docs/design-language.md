@@ -72,12 +72,14 @@ frontend/src/styles/components.css   components                       shared
 frontend/src/styles/utilities.css    helper classes, topmost layer    shared
 frontend/src/styles/tokens.test.ts   contrast test of the theme       shared
 frontend/src/components/Icons.tsx    the icon set                     shared
+frontend/scripts/design-pull.sh      takes the shared files in        shared
+frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of pomale
 frontend/src/styles/app.css          what only pomale has: ring, today, week, history
 frontend/src/app/icon.svg, badge.svg app icon and notification badge; `node scripts/icons.mjs` writes public/
 ```
 
-The files marked *shared* are identical in pomale and fahrma. A change to one of them belongs in both projects; say so in the pull request and the maintainer carries it over.
+The files marked *shared* are identical in fahrma, pomale, kochma and mochma; `theme.css` is the theme of pomale there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
 Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title, the position of the navigation and the way from the account page to logging out. `e2e/tests/accessibility.spec.ts` scans dialogs and states after a click, the pages without an account and the English interface; see [Accessibility](accessibility.md).
 
