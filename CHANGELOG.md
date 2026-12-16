@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/). From 1.0 on, what the [stability promise](docs/api.md#stability) covers only changes incompatibly in a new major version; before 1.0 a minor version could contain breaking changes, which are listed under "Upgrade notes".
 
+## 1.1.0 – opened from other apps, logged in
+
+- **Opened from another app, logged in:** with `?via=provider` in the address, pomale starts the login at the provider right away instead of showing its login page, and comes back to the page that was asked for. vorzimma, the household's overview, opens pomale this way. A failed login ends on the login page with its message, once. See [Login through your own provider](docs/oidc.md#opened-from-another-app-viaprovider).
+- A login at the provider now always comes back to the page it started from, not to the start page.
+
 ## 1.0.0 – stable
 
 pomale 1.0 makes a promise: what works with 1.0 keeps working until 2.0.

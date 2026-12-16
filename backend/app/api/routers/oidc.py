@@ -15,10 +15,11 @@ router = APIRouter()
 
 @router.post("/start", response_model=OidcRedirect)
 def start(data: OidcStart, request: Request, response: Response, db: Session = Depends(get_db)):
-    """login: anyone. link (connect the signed-in account) and reauth (confirm a change): signed in."""
+    """login (back to return_to when it is a page of this app): anyone. link (connect the signed-in
+    account) and reauth (confirm a change): signed in."""
     service = OidcService(db)
     if data.purpose == PURPOSE_LOGIN:
-        return OidcRedirect(authorize_url=service.start(PURPOSE_LOGIN, request, response))
+        return OidcRedirect(authorize_url=service.start(PURPOSE_LOGIN, request, response, return_to=data.return_to))
     session = AuthService(AuthRepository(db)).current_session(request)
     user = session.user
     if data.purpose == PURPOSE_LINK:

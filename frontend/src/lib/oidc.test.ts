@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHashParams } from './oidc';
+import { isViaProvider, loginReturnPath, parseHashParams, withoutVia } from './oidc';
 
 describe('parseHashParams', () => {
   it('reads what the OIDC callback puts in the fragment', () => {
@@ -7,5 +7,28 @@ describe('parseHashParams', () => {
     expect(parseHashParams('#reauth=ok')).toEqual({ reauth: 'ok' });
     expect(parseHashParams('oidc=linked')).toEqual({ oidc: 'linked' });
     expect(parseHashParams('')).toEqual({});
+  });
+});
+
+describe('?via=provider', () => {
+  it('is read only with exactly that value', () => {
+    expect(isViaProvider('?via=provider')).toBe(true);
+    expect(isViaProvider('?a=1&via=provider')).toBe(true);
+    expect(isViaProvider('?via=other')).toBe(false);
+    expect(isViaProvider('')).toBe(false);
+  });
+
+  it('leaves the address without touching the rest of the query', () => {
+    expect(withoutVia('?via=provider')).toBe('');
+    expect(withoutVia('?a=1&via=provider&b=2')).toBe('?a=1&b=2');
+  });
+
+  it('comes back to this page only when it is a plain path', () => {
+    expect(loginReturnPath('/week')).toBe('/week');
+    expect(loginReturnPath('/')).toBe('/');
+    expect(loginReturnPath('//evil.example')).toBe('/');
+    expect(loginReturnPath('/\\evil.example')).toBe('/');
+    expect(loginReturnPath('/a b')).toBe('/');
+    expect(loginReturnPath(`/${'a'.repeat(64)}`)).toBe('/');
   });
 });

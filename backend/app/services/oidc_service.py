@@ -51,9 +51,23 @@ STATE_COOKIE_NAME = "pomale_oidc"
 STATE_TTL = timedelta(minutes=10)
 # Where the web app may be sent back to after link/reauth
 RETURN_PATHS = ("/", "/account", "/admin")
+# Where a login may return to: any page of this app, as a path (/g/1/today). Never another host
+# (//host, /\host), never a query; the column holds 64 characters.
+LOGIN_RETURN_PATH = re.compile(r"/(?![/\\])[A-Za-z0-9._~/-]{0,63}")
 # Starts and failed callbacks per IP address (each start writes a row)
 oidc_rate_limiter = LoginRateLimiter(name="oidc")
 oidc_rate_limiter.account_limit = oidc_rate_limiter.ip_limit = 30
+
+
+def login_return_path(value: str | None) -> str | None:
+    """The page a login started from, when it is a plain path of this app; otherwise None ("/")."""
+    return value if value is not None and LOGIN_RETURN_PATH.fullmatch(value) else None
+
+
+def stored_return_path(purpose: str, value: str | None) -> str | None:
+    if purpose == PURPOSE_LOGIN:
+        return login_return_path(value)
+    return value if value in RETURN_PATHS else None
 
 
 def require_settings() -> OidcSettings:
@@ -152,7 +166,7 @@ class OidcService:
                 session_id=session_id,
                 invitation_id=invitation.id if invitation is not None else None,
                 payload=json.dumps(payload) if payload is not None else None,
-                return_to=return_to if return_to in RETURN_PATHS else None,
+                return_to=stored_return_path(purpose, return_to),
                 expires_at=now + STATE_TTL,
                 created_at=now,
             )
@@ -285,7 +299,7 @@ class OidcService:
 
     # --- Purposes -----------------------------------------------------------
 
-    def _login(self, _row, identity: Identity, request: Request, response: Response) -> str:
+    def _login(self, row, identity: Identity, request: Request, response: Response) -> str:
         link = self.find_identity(identity)
         if link is not None:
             user = link.user
@@ -297,7 +311,7 @@ class OidcService:
             self._refresh(link, identity)
             audit_service.record(self.db, "auth.login", actor=user, method="oidc")
             self._sign_in(user, request, response)
-            return "/"
+            return row.return_to or "/"
         settings = require_settings()
         if not settings.auto_create:
             audit_service.record(self.db, "auth.login_failed", request=request, method="oidc", reason="no_account")
@@ -310,7 +324,7 @@ class OidcService:
         audit_service.record(self.db, "account.oidc_linked", actor=user, target=user, commit=False)
         audit_service.record(self.db, "auth.login", actor=user, method="oidc")
         self._sign_in(user, request, response)
-        return "/"
+        return row.return_to or "/"
 
     def _free_username(self, base: str) -> str:
         if self.repository.get_user_by_username(base) is None:
