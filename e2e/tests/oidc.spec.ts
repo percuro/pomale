@@ -41,6 +41,39 @@ test.describe('sign-in through OIDC (Dex)', () => {
     await context.close();
   });
 
+  test('opened from another app with ?via=provider, it logs in at the provider at once', async ({ browser, request, baseURL }) => {
+    const joined = await signUpWithDex(browser, request, baseURL!, 'anna@example.org');
+    // Signed in already: the parameter just leaves the address
+    await joined.page.goto('/week?via=provider');
+    await expect(joined.page).toHaveURL(/\/week$/);
+    await expect(nav(joined.page)).toBeVisible();
+    await joined.context.close();
+
+    // A new device without a session: straight to the provider, then back to the same page
+    const fresh = await freshContext(browser, baseURL!);
+    const page = await fresh.newPage();
+    await page.goto('/week?via=provider');
+    await expect(page).toHaveURL(/localhost:5556\/dex\//);
+    await dexLogin(page, 'anna@example.org');
+    await expect(page).toHaveURL(/\/week$/);
+    await expect(nav(page)).toBeVisible();
+    await fresh.close();
+  });
+
+  test('?via=provider without an account here ends on the login page, once', async ({ browser, baseURL }) => {
+    const fresh = await freshContext(browser, baseURL!);
+    const page = await fresh.newPage();
+    await page.goto('/?via=provider');
+    await expect(page).toHaveURL(/localhost:5556\/dex\//);
+    await dexLogin(page, 'carla@example.org');
+    await expect(page.getByRole('alert')).toContainText('gibt es hier kein Konto');
+    // The way back carries no ?via=provider: the login page stays, no second trip to the provider
+    await expect(page.getByRole('button', { name: 'Anmelden mit Dex' })).toBeVisible();
+    expect(new URL(page.url()).search).toBe('');
+    expect(new URL(page.url()).host).not.toContain('5556');
+    await fresh.close();
+  });
+
   test('the admin links and unlinks their account and sees it in the log', async ({ page }) => {
     await page.goto('/account');
     await page.getByRole('button', { name: 'Mit Dex verknüpfen' }).click();

@@ -233,6 +233,22 @@ class OidcLoginTest(OidcTestCase):
         url = self.start(client, purpose="reauth", return_to="https://evil.test/")
         self.assertEqual(self.finish(client, url, "sub-ben"), "/account#reauth=ok")
 
+    def test_login_returns_to_the_page_it_started_from(self):
+        # Opened from another app with ?via=provider: back to the page that was asked for
+        self.link("alex", "sub-anna")
+        self.assertEqual(self.sign_in(self.guest(), "sub-anna", purpose="login", return_to="/week"), "/week")
+
+    def test_login_returns_only_to_a_path_of_this_app(self):
+        self.link("alex", "sub-anna")
+        for target in ("//evil.test", "https://evil.test/", "/\\evil.test", "/a?b=c", ""):
+            with self.subTest(target=target):
+                self.assertEqual(self.sign_in(self.guest(), "sub-anna", purpose="login", return_to=target), "/")
+
+    def test_failed_login_goes_to_the_login_page_not_back(self):
+        # No ?via=provider on the way back: the login page shows why, and nothing starts again
+        location = self.sign_in(self.guest(), "sub-anna", purpose="login", return_to="/week")
+        self.assertEqual(location, "/login#error=oidc.no_account")
+
     def test_provider_down_at_start(self):
         self.provider.down = True
         self.assertCode(
@@ -341,7 +357,7 @@ class OidcAutoCreateTest(OidcTestCase):
         self.assertEqual(self.events("account.created")[-1].details, '{"via": "oidc"}')
         # Second sign-in finds the same account
         again = self.guest()
-        self.sign_in(again, "sub-anna")
+        self.assertEqual(self.sign_in(again, "sub-anna", purpose="login", return_to="/week"), "/week")
         self.assertEqual(again.get("/v1/auth/me").json()["id"], me["id"])
 
     def test_not_before_setup(self):

@@ -12,7 +12,7 @@ import { codeMessage } from '../i18n/core';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { OidcButton } from '../components/account/OidcButton';
 
-export function LoginPage() {
+export function LoginPage({ error }: { error?: string } = {}) {
   const queryClient = useQueryClient();
   const t = useT();
   const errorText = useErrorText();
@@ -44,6 +44,8 @@ export function LoginPage() {
             {codeMessage(callbackError, t) ?? t('error.unknown')}
           </p>
         )}
+        {/* The login at the provider could not start (opened with ?via=provider) */}
+        {!callbackError && error && <p className="error" role="alert">{error}</p>}
         {demo && (
           <div className="notice info demo-login">
             <p>{t('demo.loginHint', { username: demo.username, password: demo.password })}</p>

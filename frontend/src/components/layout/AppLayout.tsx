@@ -1,12 +1,12 @@
 import { APP_NAME } from '../../app/brand';
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../../lib/types';
 import { ME_KEY, useMe } from '../../hooks/useMe';
 import { SessionContext } from '../../hooks/useSession';
 import { useToday } from '../../hooks/useToday';
-import { useI18n } from '../../i18n/context';
+import { useErrorText, useI18n } from '../../i18n/context';
 import { useDemo, useMeta } from '../../hooks/useMeta';
 import { SyncBridge } from '../sync/SyncBridge';
 import { WorkerBridge } from '../sync/WorkerBridge';
@@ -16,6 +16,9 @@ import { ChartIcon, CheckCircleIcon, ChecklistIcon, UserIcon, WeekIcon } from '.
 import { TimezoneHint } from './TimezoneHint';
 import { Loading } from './Loading';
 import { loadChunk } from '../../app/lazy';
+import { useOidcLabel } from '../../hooks/useOidcLabel';
+import { useViaProvider } from '../../hooks/useViaProvider';
+import { loginReturnPath, startOidc } from '../../lib/oidc';
 
 // Signed out is rare with long sessions: login and setup load when needed
 const LoginPage = lazy(() => loadChunk(() => import('../../pages/LoginPage')).then((m) => ({ default: m.LoginPage })));
@@ -25,6 +28,9 @@ export function AppLayout() {
   const me = useMe();
   const queryClient = useQueryClient();
   const { t } = useI18n();
+  const [via, viaDone] = useViaProvider();
+  // Signed in: nothing left to pass through, also not after logging out
+  if (via && me.data) viaDone();
 
   useEffect(() => {
     const onUnauthorized = () => queryClient.setQueryData(ME_KEY, null);
@@ -44,19 +50,48 @@ export function AppLayout() {
     );
   }
   if (!me.data) {
-    return <SignedOut />;
+    return <SignedOut via={via} />;
   }
   return <SignedIn me={me.data} />;
 }
 
-function SignedOut() {
+function SignedOut({ via }: { via: boolean }) {
   const meta = useMeta();
   const { setAccountLocale } = useI18n();
   useEffect(() => setAccountLocale(null), [setAccountLocale]);
   if (meta.isPending) {
     return <Loading />;
   }
-  return <Suspense fallback={<Loading />}>{meta.data?.setup_needed ? <SetupPage /> : <LoginPage />}</Suspense>;
+  if (meta.data?.setup_needed) {
+    return <Suspense fallback={<Loading />}><SetupPage /></Suspense>;
+  }
+  return via && meta.data?.oidc ? <PassThrough /> : <Suspense fallback={<Loading />}><LoginPage /></Suspense>;
+}
+
+/**
+ * Opened from another app with ?via=provider and no session: the login at the provider starts at
+ * once and comes back to this page. When it cannot start, the login page shows why; a failed login
+ * comes back to /login#error=…, without the parameter, so never twice.
+ */
+function PassThrough() {
+  const { t } = useI18n();
+  const errorText = useErrorText();
+  const provider = useOidcLabel();
+  const { pathname } = useLocation();
+  const { mutate, isError, error } = useMutation({
+    mutationFn: (returnTo: string) => startOidc('/v1/auth/oidc/start', { purpose: 'login', return_to: returnTo }),
+  });
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    mutate(loginReturnPath(pathname));
+  }, [mutate, pathname]);
+
+  if (isError) {
+    return <Suspense fallback={<Loading />}><LoginPage error={errorText(error)} /></Suspense>;
+  }
+  return <main className="center"><p role="status">{t('oidc.redirecting', { provider })}</p></main>;
 }
 
 function SignedIn({ me }: { me: Me }) {
