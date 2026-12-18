@@ -210,6 +210,8 @@ export interface Meta {
   api_docs: boolean;
   /** DEMO_MODE: the shared demo account, reset every full hour (missing before 1.0) */
   demo?: { username: string; password: string } | null;
+  /** The household's overview (VORZIMMA_URL, since 1.2); opened from there, the top bar links back */
+  vorzimma_url?: string | null;
 }
 
 export type TokenScope = 'read' | 'checkin';

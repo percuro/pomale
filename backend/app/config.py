@@ -71,6 +71,17 @@ def get_public_url() -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
+def get_vorzimma_url() -> str | None:
+    """The household's overview (vorzimma): opened from there, the app shows a link back to it."""
+    value = os.getenv("VORZIMMA_URL", "").strip()
+    if not value:
+        return None
+    parts = urlsplit(value)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        raise ConfigError(f"VORZIMMA_URL must start with http:// or https:// and name a host (got {value!r})")
+    return value
+
+
 def get_allowed_origins() -> list[str]:
     """Origins allowed for state-changing requests: PUBLIC_URL plus optional CORS_ORIGINS."""
     origins = [get_public_url()]
@@ -303,6 +314,7 @@ def validate() -> None:
     get_public_url()
     get_default_timezone()
     get_registration_mode()
+    get_vorzimma_url()
     # Typos in on/off and number settings stop the start instead of silently using the default
     csrf_enabled()
     cookie_secure()
