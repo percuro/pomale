@@ -13,6 +13,7 @@ export const de = {
   'app.version': '{name} {version}',
 
   'nav.label': 'Ansichten',
+  'nav.backHome': 'Zurück zu {name}',
   'nav.today': 'Heute',
   'nav.week': 'Woche',
   'nav.habits': 'Gewohnheiten',

@@ -18,6 +18,7 @@ export const en = {
   'app.version': '{name} {version}',
 
   'nav.label': 'Views',
+  'nav.backHome': 'Back to {name}',
   'nav.today': 'Today',
   'nav.week': 'Week',
   'nav.habits': 'Habits',

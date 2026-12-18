@@ -12,7 +12,8 @@ import { SyncBridge } from '../sync/SyncBridge';
 import { WorkerBridge } from '../sync/WorkerBridge';
 import { SyncStatus } from '../sync/SyncStatus';
 import { BrandMark } from '../BrandMark';
-import { ChartIcon, CheckCircleIcon, ChecklistIcon, UserIcon, WeekIcon } from '../Icons';
+import { ChartIcon, CheckCircleIcon, ChecklistIcon, ChevronLeftIcon, UserIcon, WeekIcon } from '../Icons';
+import { openedFromHome } from '../../lib/entry';
 import { TimezoneHint } from './TimezoneHint';
 import { Loading } from './Loading';
 import { loadChunk } from '../../app/lazy';
@@ -107,6 +108,7 @@ function SignedIn({ me }: { me: Me }) {
       <a className="skip-link" href="#content">{t('app.skipToContent')}</a>
       {demo && <p className="banner demo-banner">{t('demo.banner')}</p>}
       <header className="topbar">
+        <HomeLink />
         <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
         <nav className="appnav" aria-label={t('nav.label')}>
           <NavItem to="/today" icon={<CheckCircleIcon />}>{t('nav.today')}</NavItem>
@@ -197,4 +199,20 @@ function usePageChange() {
       document.title = APP_NAME;
     };
   }, []);
+}
+
+/**
+ * The way back to the household's overview: only in a tab opened from there (lib/entry.ts), and
+ * only to the address the operator configured (VORZIMMA_URL), never one from the request.
+ */
+function HomeLink() {
+  const { t } = useI18n();
+  const url = useMeta().data?.vorzimma_url;
+  if (!url || !openedFromHome()) return null;
+  return (
+    <a className="home-link" href={url} aria-label={t('nav.backHome', { name: 'vorzimma' })}>
+      <ChevronLeftIcon />
+      vorzimma
+    </a>
+  );
 }

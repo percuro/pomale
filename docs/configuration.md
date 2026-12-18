@@ -11,6 +11,7 @@ An empty variable means its default. Switches accept `true`/`false`, `on`/`off`,
 | `REGISTRATION` | `invite` | `invite`: new accounts only through an admin's invitation link. `open`: anyone who can reach the instance may register (role user, at most 5 registrations per IP address and hour, never before the first-run setup). |
 | `INVITE_EXPIRY_DAYS` | `7` | How long an invitation link is valid. Recovery (password-reset) links are always valid for 24 hours. |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_SCOPES`, `OIDC_LABEL`, `OIDC_AUTO_CREATE` | – | Sign-in through your own identity provider (OpenID Connect). Off unless `OIDC_ISSUER` is set. See [Single sign-on](oidc.md). |
+| `VORZIMMA_URL` | – | The household's overview (vorzimma), e.g. `https://home.example.org`. A tab that vorzimma opened shows a link back to it in the top bar; see [Opened from another app](oidc.md#opened-from-another-app-viaprovider). |
 | `PASSWORD_LOGIN` | `on` | `off`: no passwords; login, invitations and setup only through the OIDC provider. Requires `OIDC_ISSUER`. |
 | `PUSH_ENABLED` | `true` | Reminders via Web Push. `false` turns them off: no scheduler, no device list, no reminder times in the interface. See [Reminders](reminders.md). |
 | `PUSH_CONTACT` | `PUBLIC_URL` | Contact the push services may use about problems (the VAPID "subject"). Must start with `mailto:` or `https://`; Apple rejects anything else. |

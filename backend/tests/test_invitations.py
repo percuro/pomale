@@ -209,6 +209,7 @@ class RegistrationAndMetaTest(InvitationTestCase):
                 "oidc": None,
                 "api_docs": True,
                 "demo": None,
+                "vorzimma_url": None,
             },
         )
 

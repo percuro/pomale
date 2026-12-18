@@ -5,9 +5,13 @@ import { TodayPage } from '../pages/TodayPage';
 import { WeekPage } from '../pages/WeekPage';
 import { StartPage } from '../pages/StartPage';
 import { lazyPage } from './lazy';
+import { takeEntryMarks } from '../lib/entry';
 
 // Today and week are what an app start shows, so they are in the main chunk. Every other page is
 // its own chunk, loaded on first use; the service worker precaches all of them for offline use.
+// Before the router reads the address: the marks of the app that opened this one (lib/entry.ts)
+takeEntryMarks();
+
 export const router = createBrowserRouter([
   // Without an account: invitation and password-reset links, self-registration
   {
