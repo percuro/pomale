@@ -49,15 +49,38 @@ test.describe('sign-in through OIDC (Dex)', () => {
     await expect(nav(joined.page)).toBeVisible();
     await joined.context.close();
 
-    // A new device without a session: straight to the provider, then back to the same page
+    // A new device without a session: straight to the provider, then back to the same page; the
+    // way back to vorzimma survives the trip to the provider
     const fresh = await freshContext(browser, baseURL!);
     const page = await fresh.newPage();
-    await page.goto('/week?via=provider');
+    await page.goto('/week?via=provider&from=home');
     await expect(page).toHaveURL(/localhost:5556\/dex\//);
     await dexLogin(page, 'anna@example.org');
     await expect(page).toHaveURL(/\/week$/);
     await expect(nav(page)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveAttribute('href', 'https://home.example.org');
     await fresh.close();
+  });
+
+  test('opened from vorzimma while signed in: the start leads on, and a link leads back', async ({ browser, request, baseURL }) => {
+    const { context, page } = await signUpWithDex(browser, request, baseURL!, 'anna@example.org');
+    // Up to 1.1 taking the marks off undid the start's redirect: the page stayed blank
+    await page.goto('/?via=provider&from=home');
+    await expect(page).toHaveURL(/\/(today|week)$/);
+    await expect(nav(page)).toBeVisible();
+    const back = page.getByRole('link', { name: 'Zurück zu vorzimma' });
+    await expect(back).toHaveAttribute('href', 'https://home.example.org');
+    // It stays while the tab stays in the app
+    await nav(page).getByRole('link', { name: 'Verlauf' }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    await expect(back).toBeVisible();
+
+    // Opened on its own, in another tab: no way back
+    const alone = await context.newPage();
+    await alone.goto('/');
+    await expect(nav(alone)).toBeVisible();
+    await expect(alone.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveCount(0);
+    await context.close();
   });
 
   test('?via=provider without an account here ends on the login page, once', async ({ browser, baseURL }) => {

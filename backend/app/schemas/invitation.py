@@ -84,3 +84,5 @@ class MetaRead(BaseModel):
     api_docs: bool = True
     # DEMO_MODE: the login page shows the demo account; null otherwise
     demo: "DemoMeta | None" = None
+    # The household's overview (VORZIMMA_URL); opened from there, a link leads back
+    vorzimma_url: str | None = None

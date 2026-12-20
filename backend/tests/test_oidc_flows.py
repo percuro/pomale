@@ -98,6 +98,11 @@ class OidcLoginTest(OidcTestCase):
             meta = self.guest().get("/v1/meta").json()
         self.assertEqual((meta["password_login"], meta["oidc"]), (True, {"label": "Authelia"}))
 
+    def test_meta_names_the_household_overview(self):
+        self.assertIsNone(self.guest().get("/v1/meta").json()["vorzimma_url"])
+        with mock.patch.dict("os.environ", {"VORZIMMA_URL": "https://home.example.org"}):
+            self.assertEqual(self.guest().get("/v1/meta").json()["vorzimma_url"], "https://home.example.org")
+
     def test_unknown_subject_has_no_account(self):
         self.assertEqual(self.sign_in(self.guest(), "sub-anna"), "/login#error=oidc.no_account")
         self.assertEqual(self.query(User, username="anna"), [])
