@@ -14,6 +14,7 @@ from app.schemas.habit import (
     HistoryRead,
     NoteRead,
     NoteUpdate,
+    TodayDayRead,
     TodayHabitRead,
     TodayRead,
 )
@@ -48,6 +49,8 @@ def list_days(
 # States that count as due today; "partial" is a quantity below its target
 OPEN_STATES = ("open", "partial")
 DUE_STATES = (*OPEN_STATES, "done")
+# /today looks this many days back, today included
+LAST_DAYS = 7
 
 
 @router.get("/today", response_model=TodayRead)
@@ -96,7 +99,25 @@ def today_summary(
         message = text(locale, "today.open").format(items=items)
     else:
         message = text(locale, "today.all_done" if due else "today.nothing_due")
-    return TodayRead(date=today, due=due, done=done, open=still_open, message=message)
+    last_days = _last_days(db, user, today, allowed)
+    # Today is counted once, above: a habit archived today is not due any more
+    last_days[-1] = TodayDayRead(date=today, due=due, done=done)
+    return TodayRead(date=today, due=due, done=done, open=still_open, message=message, last_days=last_days)
+
+
+def _last_days(db: Session, user, today: date, allowed: set[int] | None) -> list[TodayDayRead]:
+    """How many habits were due and done on each of the seven days up to today."""
+    start = today - timedelta(days=LAST_DAYS - 1)
+    days = CheckinService(HabitRepository(db)).days(user.id, start, today, today, effective_timezone_name(user))
+    counts = {start + timedelta(days=offset): [0, 0] for offset in range(LAST_DAYS)}
+    for habit in days.habits:
+        if allowed is not None and habit.id not in allowed:
+            continue
+        for day in habit.days:
+            if day.state in DUE_STATES:
+                counts[day.date][0] += 1
+                counts[day.date][1] += day.state not in OPEN_STATES
+    return [TodayDayRead(date=day, due=due, done=done) for day, (due, done) in counts.items()]
 
 
 @router.get("/history", response_model=HistoryRead)

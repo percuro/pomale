@@ -383,6 +383,12 @@ class TodayHabitRead(BaseModel):
     )
 
 
+class TodayDayRead(BaseModel):
+    date: _dt.date
+    due: int = Field(description="Habits due that day")
+    done: int = Field(description="How many of them were done")
+
+
 class TodayRead(BaseModel):
     """What is still open today, for shortcuts, widgets and home automation."""
 
@@ -392,4 +398,8 @@ class TodayRead(BaseModel):
     open: list[TodayHabitRead]
     message: str = Field(
         description='One sentence in the account\'s language, e.g. "Still open: Read, Water (3 of 8 glasses)"'
+    )
+    last_days: list[TodayDayRead] = Field(
+        description="The seven days up to today, the oldest first: how many habits were due and done on each. "
+        "The last entry is today (`due`, `done`). For a small chart of the week"
     )

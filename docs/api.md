@@ -48,11 +48,22 @@ curl -H "Authorization: Bearer pm_…" https://habits.example.org/api/v1/today
     {"id": 5, "name": "Water", "cue": null, "goal_type": "quantity", "state": "partial",
      "value": 3, "target": 8, "unit": "glasses", "week": null, "progress": "3 of 8 glasses"}
   ],
-  "message": "Still open: Read, Water (3 of 8 glasses)"
+  "message": "Still open: Read, Water (3 of 8 glasses)",
+  "last_days": [
+    {"date": "2026-11-18", "due": 4, "done": 4},
+    {"date": "2026-11-19", "due": 3, "done": 2},
+    {"date": "2026-11-20", "due": 4, "done": 3},
+    {"date": "2026-11-21", "due": 3, "done": 3},
+    {"date": "2026-11-22", "due": 3, "done": 1},
+    {"date": "2026-11-23", "due": 4, "done": 4},
+    {"date": "2026-11-24", "due": 4, "done": 1}
+  ]
 }
 ```
 
 `message` is in the account's language (else the `Accept-Language` of the request). "Today" is the account's day, including its time zone and day end.
+
+`last_days` (from 1.3.0) are the seven days up to today, the oldest first: how many habits were due on each and how many of them were done, enough for a small chart of the week. The last entry is today. A weekly goal counts on the days it was still open or was done on; what was paused or not planned does not count.
 
 Check off a habit for a given day (needs `checkin`); quantity goals take `value` instead of `done`:
 

@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/). From 1.0 on, what the [stability promise](docs/api.md#stability) covers only changes incompatibly in a new major version; before 1.0 a minor version could contain breaking changes, which are listed under "Upgrade notes".
 
+## 1.3.0 – the last seven days for other apps
+
+- **`GET /api/v1/today` looks back a week:** `last_days` says for each of the seven days up to today how many habits were due and how many of them were done. vorzimma, the household's overview, draws its small chart of the week from it. Only added: keys and answers of earlier versions stay valid. See [docs/api.md](docs/api.md).
+- No migration.
+
 ## 1.2.0 – the way back to vorzimma
 
 - **Fixed:** opened with `?via=provider` by someone already signed in, the start page stayed blank: taking the parameter off the address undid the start's redirect to *Today* or *Week*. The marks of another app now leave the address before the app starts.
