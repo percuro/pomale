@@ -135,6 +135,7 @@ test('the English interface has no violations', async ({ browser, baseURL, reque
   // The admin's account has German set; a new account follows the browser's language
   const account = await newAccount(browser, request, baseURL!, { locale: 'en-US' });
   const page = account.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await createHabit(account.context.request, uniqueName('Read'));
   const found: string[] = [];
   for (const path of ['/', '/today', '/week', '/history', '/habits', '/account']) {
