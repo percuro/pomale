@@ -35,7 +35,7 @@ export function LogoutSection() {
 
   return (
     <>
-      <div className="button-row">
+      <div className="button-row account-actions">
         <button type="button" className="button" onClick={onLogout} disabled={logout.isPending}>
           {t('nav.logout')}
         </button>

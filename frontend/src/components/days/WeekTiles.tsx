@@ -50,7 +50,8 @@ export function WeekTiles({ habits, dates, today }: { habits: HabitDays[]; dates
                 </span>
                 <span aria-hidden="true">{ahead ? '' : count}</span>
                 <i style={{ '--v': ahead ? 0 : count / most } as CSSProperties} aria-hidden="true" />
-                <span aria-hidden="true">{format.weekdayShort(index)}</span>
+                {/* Two letters: seven English names of three do not fit half a phone */}
+                <span aria-hidden="true">{format.weekdayShort(index).slice(0, 2)}</span>
               </li>
             );
           })}

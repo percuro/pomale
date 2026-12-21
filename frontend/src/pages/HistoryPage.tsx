@@ -166,7 +166,7 @@ function LongPeriods({ weeks }: { weeks: HistoryWeek[] }) {
 function Trend({ weeks }: { weeks: HistoryWeek[] }) {
   const { t, format } = useI18n();
   return (
-    <section aria-labelledby="trend-heading" className="card">
+    <section aria-labelledby="trend-heading" className="card trend-card">
       <h2 id="trend-heading">{t('history.trend')}</h2>
       <div className="trend" role="img" aria-label={t('history.trendLabel')}>
         {weeks.map((week) => (
