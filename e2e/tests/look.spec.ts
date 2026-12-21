@@ -125,6 +125,10 @@ test('a sheet closes with its cross, with Escape and beside it, and gives the fo
     await opener.focus();
     await page.keyboard.press('Enter');
     await expect(sheet.getByLabel('Notiz (optional)')).toBeFocused();
+    // Come to rest: a click a few milliseconds after opening, faster than a hand, can miss in WebKit
+    await sheet.evaluate(async (element) => {
+      await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    });
     await close();
     await expect(sheet).toBeHidden();
     await expect(opener).toBeFocused();
