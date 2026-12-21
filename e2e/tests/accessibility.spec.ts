@@ -46,6 +46,8 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 
   test(`dialogs, forms and results have no violations (${scheme})`, async ({ page, context, request, browser, baseURL }) => {
+    // A dozen scans in one go: three times the usual time, for WebKit on a busy machine
+    test.slow();
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     const plain = uniqueName('Lesen');
     const water = uniqueName('Wasser');

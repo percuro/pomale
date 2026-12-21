@@ -44,6 +44,12 @@ for _ in $(seq 1 60); do
   curl -fsS "http://localhost:$dex_port/dex/.well-known/openid-configuration" > /dev/null 2>&1 && break
   sleep 1
 done
+# Still there? With its port taken by something else, Dex ends at once
+if ! "$engine" exec "$app-dex" true > /dev/null 2>&1; then
+  echo "Dex did not start:"
+  "$engine" logs "$app-dex" 2>&1 | tail -3
+  exit 1
+fi
 
 # name, port, further options
 instance() {
