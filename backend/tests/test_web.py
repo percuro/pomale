@@ -19,6 +19,7 @@ class WebTest(unittest.TestCase):
         (dist / "assets" / "index-abc.js").write_text("console.log(1)")
         (dist / "sw.js").write_text("self.x=1")
         (dist / "manifest.webmanifest").write_text("{}")
+        (dist / "assets" / "text.woff2").write_bytes(b"wOF2")
         (dist / "icon.svg").write_text("<svg/>")
         self.client = TestClient(create_application(dist))
 
@@ -45,6 +46,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.client.get("/missing.png").status_code, 404)
         manifest = self.client.get("/manifest.webmanifest")
         self.assertEqual(manifest.headers["content-type"], "application/manifest+json")
+        self.assertEqual(self.client.get("/assets/text.woff2").headers["content-type"], "font/woff2")
 
     def test_security_headers(self):
         for path in ("/", "/api/health"):
