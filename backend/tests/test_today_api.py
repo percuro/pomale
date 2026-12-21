@@ -45,6 +45,27 @@ class TodayApiTest(unittest.TestCase):
         self.assertEqual(today["message"], "Noch offen: Lesen, Wasser (3 von 8 Gläser), Laufen (1 von 3 diese Woche)")
         self.assertEqual(today["open"][0]["cue"], "nach dem Frühstück")
 
+    def test_the_seven_days_up_to_today(self):
+        # Since Monday, 23 November: every day, and one only on Mondays
+        read = self.habit("Lesen")
+        self.habit("Nur montags", weekdays=1)
+        self.client.put(f"/v1/habits/{read['id']}/days/2026-11-23", json={"done": True})
+        today = self.client.get("/v1/today").json()
+        days = [(d["date"], d["due"], d["done"]) for d in today["last_days"]]
+        self.assertEqual([d[0] for d in days], [f"2026-11-{n}" for n in range(18, 25)])
+        # Before the habits started nothing was due
+        self.assertEqual(days[:5], [(f"2026-11-{n}", 0, 0) for n in range(18, 23)])
+        self.assertEqual(days[5:], [("2026-11-23", 2, 1), ("2026-11-24", 1, 0)])
+        # The last entry is today, as counted above
+        self.assertEqual((today["last_days"][-1]["due"], today["last_days"][-1]["done"]), (today["due"], today["done"]))
+
+    def test_a_habit_archived_today_counts_for_the_days_before_only(self):
+        old = self.habit("Alt")
+        self.client.put(f"/v1/habits/{old['id']}/days/2026-11-23", json={"done": True})
+        self.assertEqual(self.client.post(f"/v1/habits/{old['id']}/archive").status_code, 200)
+        today = self.client.get("/v1/today").json()
+        self.assertEqual([(d["due"], d["done"]) for d in today["last_days"][-2:]], [(1, 1), (0, 0)])
+
     def test_all_done_and_nothing_due(self):
         self.assertEqual(self.client.get("/v1/today").json()["message"], "Heute ist nichts geplant.")
         habit = self.habit("Lesen")
@@ -78,6 +99,8 @@ class TodayApiTest(unittest.TestCase):
         script.headers.clear()
         today = script.get("/v1/today", headers={"Authorization": f"Bearer {key['token']}"}).json()
         self.assertEqual((today["due"], [h["name"] for h in today["open"]]), (1, ["Lesen"]))
+        # The days before are counted for the habits of the key only, too
+        self.assertEqual([d["due"] for d in today["last_days"][-2:]], [1, 1])
 
 
 if __name__ == "__main__":
