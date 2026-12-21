@@ -123,7 +123,7 @@ function GroupItem({
         </button>
         <button
           type="button"
-          className="button"
+          className="button small"
           aria-label={t('groups.renameLabel', { name: group.name })}
           onClick={() => {
             setName(group.name);
@@ -132,7 +132,7 @@ function GroupItem({
         >
           {t('groups.rename')}
         </button>
-        <button type="button" className="button" aria-label={t('groups.deleteLabel', { name: group.name })} onClick={onDelete}>
+        <button type="button" className="button small" aria-label={t('groups.deleteLabel', { name: group.name })} onClick={onDelete}>
           {t('groups.delete')}
         </button>
       </div>

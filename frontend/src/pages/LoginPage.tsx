@@ -1,4 +1,5 @@
 import { APP_NAME } from '../app/brand';
+import { BrandMark } from '../components/BrandMark';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -38,7 +39,7 @@ export function LoginPage({ error }: { error?: string } = {}) {
   return (
     <main className="center">
       <form className="card login" onSubmit={submit}>
-        <h1>{APP_NAME}</h1>
+        <h1><BrandMark />{APP_NAME}</h1>
         {callbackError && (
           <p className="error" role="alert">
             {codeMessage(callbackError, t) ?? t('error.unknown')}

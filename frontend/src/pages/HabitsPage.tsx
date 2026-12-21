@@ -436,17 +436,19 @@ function HabitItem({
         >
           <ArrowDownIcon />
         </button>
-        <button type="button" className="button" onClick={startEdit}>
+      </div>
+      <div className="button-row habit-actions">
+        <button type="button" className="button small" onClick={startEdit}>
           {t('habits.edit')}
         </button>
         {!demo && (
-          <button type="button" className="button" aria-expanded={shortcut} onClick={() => setShortcut(!shortcut)}>
+          <button type="button" className="button small" aria-expanded={shortcut} onClick={() => setShortcut(!shortcut)}>
             {t('habits.shortcut')}
           </button>
         )}
         <button
           type="button"
-          className="button"
+          className="button small"
           onClick={() => action.mutate({ type: 'archive', id: habit.id })}
           aria-label={t('habits.archiveLabel', { name: habit.name })}
         >

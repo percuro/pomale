@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useI18n } from '../../i18n/context';
+import { Sheet } from '../common/Sheet';
 import { MinusIcon, PlusIcon } from '../Icons';
 
 /** Set the amount of a quantity goal for one day (week view). Works offline via the queue. */
@@ -21,20 +22,8 @@ export function AmountDialog({
   onClose: () => void;
 }) {
   const { t, format } = useI18n();
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const fieldId = useId();
   const [amount, setAmount] = useState(String(value));
-
-  useEffect(() => {
-    const dialog = ref.current;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog?.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-      opener?.focus();
-    };
-  }, []);
 
   const parsed = Math.max(0, Math.min(9999, Math.round(Number(amount) || 0)));
   const submit = (event: FormEvent) => {
@@ -44,27 +33,26 @@ export function AmountDialog({
   };
 
   return (
-    <dialog
-      ref={ref}
-      className="dialog"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
+    <Sheet
+      label={t('week.amountTitle', { name: habitName, date: format.longDate(date) })}
+      name={t('week.amountLabel')}
+      title={habitName}
+      text={format.longDate(date)}
+      // With a finger the buttons are quicker: no keyboard over the sheet
+      fields={window.matchMedia('(pointer: fine)').matches}
+      onClose={onClose}
     >
       <form className="dialog-body" onSubmit={submit}>
-        <h2 id={titleId}>{t('week.amountTitle', { name: habitName, date: format.longDate(date) })}</h2>
         <label htmlFor={fieldId}>
           {t('week.amountLabel')} ({unit ? t('today.amountUnit', { value: parsed, target, unit }) : t('today.amount', { value: parsed, target })})
         </label>
-        <div className="stepper">
+        <div className="stepper amount-stepper">
           <button type="button" className="button icon" aria-label={t('today.less', { name: habitName })} onClick={() => setAmount(String(Math.max(0, parsed - 1)))}>
             <MinusIcon />
           </button>
           <input
             id={fieldId}
-            className="input stepper-input"
+            className="stepper-input"
             type="number"
             inputMode="numeric"
             min={0}
@@ -85,6 +73,6 @@ export function AmountDialog({
           </button>
         </div>
       </form>
-    </dialog>
+    </Sheet>
   );
 }

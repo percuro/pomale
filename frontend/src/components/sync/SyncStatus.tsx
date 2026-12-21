@@ -7,6 +7,7 @@ import type { DaysResponse } from '../../lib/types';
 import { DAYS_KEY } from '../../hooks/useDays';
 import { useOnline } from '../../hooks/useOnline';
 import { useSync } from '../../hooks/useSync';
+import { AlertIcon, SyncIcon } from '../Icons';
 
 /** Online changes usually confirm within milliseconds; only mention them if they hang. */
 const STUCK_AFTER_MS = 3000;
@@ -37,9 +38,11 @@ export function SyncStatus() {
     <>
       {(!online || stuck) && (
         <p className="sync-banner" role="status">
-          <span aria-hidden="true">{online ? '⇅' : '⚠'}</span>{' '}
-          {!online && `${t('sync.offline')} `}
-          {pending.length > 0 ? t('sync.waiting', { count: pending.length }) : t('sync.storedLocally')}
+          {online ? <SyncIcon /> : <AlertIcon />}
+          <span>
+            {!online && `${t('sync.offline')} `}
+            {pending.length > 0 ? t('sync.waiting', { count: pending.length }) : t('sync.storedLocally')}
+          </span>
           {online && pending.length > 0 && (
             <button type="button" className="link-button" onClick={() => void syncEngine.flush()}>
               {t('sync.sendNow')}

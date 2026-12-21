@@ -4,8 +4,10 @@ import { AmountDialog } from '../components/days/AmountDialog';
 import { addDays, weekStart } from '../lib/dates';
 import { byGroup, colorStyle } from '../lib/habit-style';
 import { StateIcon } from '../components/days/StateIcon';
+import { WeekTiles } from '../components/days/WeekTiles';
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 import { useErrorText, useI18n } from '../i18n/context';
-import type { Day, HabitDays } from '../lib/types';
+import type { Day, HabitDays, Quota } from '../lib/types';
 import { setDay, useDays } from '../hooks/useDays';
 import { useSession } from '../hooks/useSession';
 
@@ -65,6 +67,10 @@ export function WeekPage() {
     return habit.quota.due > 0 ? t('week.quota', { done: habit.quota.done, due: habit.quota.due }) : t('week.nothingDue');
   };
 
+  /** What the words of the quota say, as pieces: a weekly goal shows what it still lacks */
+  const segmentsOf = (habit: HabitDays): Quota =>
+    habit.goal_type === 'weekly_count' && habit.week && start === currentWeek ? { done: habit.week.done, due: habit.week.target } : habit.quota;
+
   const cellLabel = (habit: HabitDays, day: Day, c: number) => {
     const dayText = `${format.weekdayLong(c)} ${format.shortDate(day.date)}`;
     const state = t(`state.${day.state}`);
@@ -87,8 +93,8 @@ export function WeekPage() {
           <p className="subtle">{format.dateRange(start, end)}</p>
         </div>
         <div className="week-nav" role="group" aria-label={t('week.choose')}>
-          <button type="button" className="button" onClick={() => setStart(addDays(start, -7))}>
-            {t('week.previous')}
+          <button type="button" className="button icon" aria-label={t('week.previous')} title={t('week.previous')} onClick={() => setStart(addDays(start, -7))}>
+            <ChevronLeftIcon />
           </button>
           <button
             type="button"
@@ -100,11 +106,13 @@ export function WeekPage() {
           </button>
           <button
             type="button"
-            className="button"
+            className="button icon"
+            aria-label={t('week.next')}
+            title={t('week.next')}
             disabled={start >= currentWeek}
             onClick={() => setStart(addDays(start, 7))}
           >
-            {t('week.next')}
+            <ChevronRightIcon />
           </button>
         </div>
       </div>
@@ -120,9 +128,11 @@ export function WeekPage() {
         </p>
       )}
 
+      {habits.length > 0 && <WeekTiles habits={habits} dates={dates} today={today} />}
+
       {habits.length > 0 && (
         <div
-          className="week-grid"
+          className="card week-grid"
           role="grid"
           aria-label={t('week.gridLabel', { date: format.longDate(start) })}
           aria-describedby="week-help"
@@ -162,6 +172,7 @@ export function WeekPage() {
                         {quotaText(habit)}
                         {habit.archived && ` · ${t('week.archived')}`}
                       </small>
+                      <Segments {...segmentsOf(habit)} />
                     </span>
                     {habit.days.map((day, c) => (
                       <span role="gridcell" key={day.date} className={day.date === today ? 'is-today' : undefined}>
@@ -208,5 +219,14 @@ export function WeekPage() {
         />
       )}
     </>
+  );
+}
+
+function Segments({ done, due }: Quota) {
+  if (due === 0) return null;
+  return (
+    <span className="segments" aria-hidden="true">
+      {Array.from({ length: due }, (_, index) => <i key={index} className={index < done ? 'on' : undefined} />)}
+    </span>
   );
 }

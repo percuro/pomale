@@ -110,7 +110,7 @@ export function RemindersSection() {
         {test.isError && <p className="error" role="alert">{errorText(test.error)}</p>}
         <div className="button-row">
           {state === 'off' && (
-            <button type="button" className="button primary" disabled={busy} onClick={() => turnOn.mutate()}>
+            <button type="button" className="button" disabled={busy} onClick={() => turnOn.mutate()}>
               {t('push.turnOn')}
             </button>
           )}

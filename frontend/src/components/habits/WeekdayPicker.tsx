@@ -20,7 +20,7 @@ export function WeekdayPicker({
   return (
     <fieldset className="weekday-picker">
       <legend>{legend ?? t('weekdays.legend')}</legend>
-      <div className="chips">
+      <div className="chips weekdays">
         {[0, 1, 2, 3, 4, 5, 6].map((i) => {
           const bit = 1 << i;
           return (
