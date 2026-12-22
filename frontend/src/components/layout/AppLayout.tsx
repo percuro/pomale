@@ -109,7 +109,7 @@ function SignedIn({ me }: { me: Me }) {
       {demo && <p className="banner demo-banner">{t('demo.banner')}</p>}
       <header className="topbar">
         <HomeLink />
-        <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
+        <NavLink to="/" className="brand" viewTransition><BrandMark />{APP_NAME}</NavLink>
         <nav className="appnav" aria-label={t('nav.label')}>
           <NavItem to="/today" icon={<CheckCircleIcon />}>{t('nav.today')}</NavItem>
           <NavItem to="/week" icon={<WeekIcon />}>{t('nav.week')}</NavItem>
@@ -118,7 +118,7 @@ function SignedIn({ me }: { me: Me }) {
         </nav>
         <span className="spacer" />
         {/* Account, administration and logging out live on the account page: the bar is for places, not actions */}
-        <NavLink to="/account" className="icon-button" aria-label={t('nav.account')}>
+        <NavLink to="/account" className="icon-button" viewTransition aria-label={t('nav.account')}>
           <UserIcon />
         </NavLink>
       </header>
@@ -138,7 +138,7 @@ function SignedIn({ me }: { me: Me }) {
 /** One place of the navigation: icon and a short word; the active one gets the highlight. */
 function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <NavLink to={to}>
+    <NavLink to={to} viewTransition>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
     </NavLink>

@@ -81,6 +81,8 @@ Checked on a real iPhone before every major release (last: 1.0), and after chang
 - [ ] Ten check-ins from the today view: median at most three seconds from the visible list, one tap
 - [ ] VoiceOver reads name, cue and state
 - [ ] VoiceOver on Today, Week and Habits: every control can be reached by swiping, states ("done", "partly done", "3 of 8 glasses") are read out, after a change of page the new heading is read
+- [ ] The navigation floats above the home indicator and covers no last row; a note sheet follows the finger down and closes, the page behind it stays still
+- [ ] Account → Appearance: "Dark" on a light device stays after closing the app; the bars of iOS follow
 - [ ] Larger Text (Settings → Display & Brightness → Text Size): checking off works without horizontal scrolling
 - [ ] A correction on the laptop shows up the next time the iPhone app is opened
 - [ ] Flight mode: check off → marked → flight mode off, open the app → sent

@@ -56,7 +56,7 @@ export function PausesSection({ habits }: { habits: Habit[] }) {
           <input maxLength={80} value={reason} placeholder={t('pauses.reasonPlaceholder')} onChange={(e) => setReason(e.target.value)} />
         </label>
         {action.isError && <p role="alert" className="error">{errorText(action.error)}</p>}
-        <button type="submit" className="button primary" disabled={action.isPending}>
+        <button type="submit" className="button" disabled={action.isPending}>
           {t('pauses.add')}
         </button>
       </form>

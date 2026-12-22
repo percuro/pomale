@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { APP_NAME } from '../app/brand';
+import { BrandMark } from '../components/BrandMark';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { NewPasswordFields } from '../components/account/NewPasswordFields';
 import { OidcButton } from '../components/account/OidcButton';
@@ -50,7 +51,7 @@ export function InvitePage() {
     <main className="center">
       <div className="card login">
         {/* The form has its own heading; a missing or wrong link gets the app's name, like the login */}
-        {!form && <h1>{APP_NAME}</h1>}
+        {!form && <h1><BrandMark />{APP_NAME}</h1>}
         {content}
         <LanguageSwitcher />
       </div>

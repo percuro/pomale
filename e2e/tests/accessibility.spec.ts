@@ -46,6 +46,8 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 
   test(`dialogs, forms and results have no violations (${scheme})`, async ({ page, context, request, browser, baseURL }) => {
+    // A dozen scans in one go: three times the usual time, for WebKit on a busy machine
+    test.slow();
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     const plain = uniqueName('Lesen');
     const water = uniqueName('Wasser');
@@ -135,6 +137,7 @@ test('the English interface has no violations', async ({ browser, baseURL, reque
   // The admin's account has German set; a new account follows the browser's language
   const account = await newAccount(browser, request, baseURL!, { locale: 'en-US' });
   const page = account.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await createHabit(account.context.request, uniqueName('Read'));
   const found: string[] = [];
   for (const path of ['/', '/today', '/week', '/history', '/habits', '/account']) {

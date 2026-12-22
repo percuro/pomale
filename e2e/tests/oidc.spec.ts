@@ -2,6 +2,9 @@ import { expect, test, type Browser } from '@playwright/test';
 import { createLink, freshContext } from './helpers';
 import { dexLogin, forgetProviderAccounts, nav, OIDC } from './oidc-helpers';
 
+/** Where e2e/local.sh or CI runs Dex */
+const DEX = process.env.E2E_DEX_HOST ?? 'localhost:5556';
+
 const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e-passwort-123';
 
 test.describe('sign-in through OIDC (Dex)', () => {
@@ -54,7 +57,7 @@ test.describe('sign-in through OIDC (Dex)', () => {
     const fresh = await freshContext(browser, baseURL!);
     const page = await fresh.newPage();
     await page.goto('/week?via=provider&from=home');
-    await expect(page).toHaveURL(/localhost:5556\/dex\//);
+    await expect(page).toHaveURL((url) => url.host === DEX && url.pathname.startsWith('/dex/'));
     await dexLogin(page, 'anna@example.org');
     await expect(page).toHaveURL(/\/week$/);
     await expect(nav(page)).toBeVisible();
@@ -87,13 +90,13 @@ test.describe('sign-in through OIDC (Dex)', () => {
     const fresh = await freshContext(browser, baseURL!);
     const page = await fresh.newPage();
     await page.goto('/?via=provider');
-    await expect(page).toHaveURL(/localhost:5556\/dex\//);
+    await expect(page).toHaveURL((url) => url.host === DEX && url.pathname.startsWith('/dex/'));
     await dexLogin(page, 'carla@example.org');
     await expect(page.getByRole('alert')).toContainText('gibt es hier kein Konto');
     // The way back carries no ?via=provider: the login page stays, no second trip to the provider
     await expect(page.getByRole('button', { name: 'Anmelden mit Dex' })).toBeVisible();
     expect(new URL(page.url()).search).toBe('');
-    expect(new URL(page.url()).host).not.toContain('5556');
+    expect(new URL(page.url()).host).not.toBe(DEX);
     await fresh.close();
   });
 

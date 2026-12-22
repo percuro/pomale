@@ -22,7 +22,8 @@ async function open(page: Page, path: string) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`no accessibility violations in the ${scheme} scheme (WCAG 2.2 AA)`, async ({ page, browser, baseURL }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    // Without motion: a tile that is still fading in has no colours to measure
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await someHabits(page);
     const found: string[] = [];
     const scan = async (target: Page, path: string) => {
@@ -33,7 +34,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
     const anonymous = await freshContext(browser, baseURL!);
     const login = await anonymous.newPage();
-    await login.emulateMedia({ colorScheme: scheme });
+    await login.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await scan(login, '/');
     await anonymous.close();
     expect(found).toEqual([]);
@@ -56,9 +57,11 @@ test('the window title follows the page, the navigation follows the width', asyn
   const navigation = page.getByRole('navigation', { name: 'Ansichten' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 844 });
   await open(page, '/today');
   expect(await position()).toBe('fixed');
+  // Fixed to the window, not to the header around it: in the lower half, and the header stays free
+  expect((await navigation.boundingBox())!.y).toBeGreaterThan(844 / 2);
   await expect(navigation.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');

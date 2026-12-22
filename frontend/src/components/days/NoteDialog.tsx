@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
 import { useErrorText, useI18n } from '../../i18n/context';
 import { useOnline } from '../../hooks/useOnline';
 import { DAYS_KEY } from '../../hooks/useDays';
 import { HISTORY_KEY } from '../../hooks/useHistory';
+import { Sheet } from '../common/Sheet';
 
 /**
  * Optional note for one habit on one day. Never part of checking off: it opens only from
@@ -27,23 +28,10 @@ export function NoteDialog({
   const errorText = useErrorText();
   const online = useOnline();
   const queryClient = useQueryClient();
-  const ref = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
-  const titleId = useId();
   const fieldId = useId();
   const [text, setText] = useState(note ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog?.showModal();
-    return () => {
-      if (dialog?.open) dialog.close();
-      opener.current?.focus();
-    };
-  }, []);
 
   const save = async (value: string) => {
     setBusy(true);
@@ -71,21 +59,20 @@ export function NoteDialog({
   };
 
   return (
-    <dialog
-      ref={ref}
-      className="dialog"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
+    <Sheet
+      label={t('note.title', { name: habitName, date: format.longDate(date) })}
+      name={t('today.note')}
+      title={habitName}
+      text={format.longDate(date)}
+      fields
+      locked={busy}
+      onClose={onClose}
     >
       <form className="dialog-body" onSubmit={submit}>
-        <h2 id={titleId}>{t('note.title', { name: habitName, date: format.longDate(date) })}</h2>
         <label htmlFor={fieldId}>{t('note.label')}</label>
         <textarea
           id={fieldId}
-          className="input note-input"
+          className="note-input"
           rows={4}
           maxLength={500}
           value={text}
@@ -111,6 +98,6 @@ export function NoteDialog({
           </button>
         </div>
       </form>
-    </dialog>
+    </Sheet>
   );
 }

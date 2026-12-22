@@ -178,7 +178,7 @@ export function TokensSection() {
           </p>
         )}
         <div className="button-row">
-          <button type="submit" className="button primary" disabled={create.isPending}>
+          <button type="submit" className="button" disabled={create.isPending}>
             {t('tokens.create')}
           </button>
         </div>

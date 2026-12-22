@@ -41,6 +41,15 @@ npm run build
 
 ## End-to-end tests
 
+Everything in one step, with the three instances and the login provider of CI (needs Podman or Docker; removes what it starts):
+
+```bash
+e2e/local.sh                              # Chromium and WebKit
+e2e/local.sh chromium tests/week.spec.ts  # one browser, one file
+```
+
+By hand, step by step:
+
 Against the built image (like CI):
 
 ```bash

@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/). From 1.0 on, what the [stability promise](docs/api.md#stability) covers only changes incompatibly in a new major version; before 1.0 a minor version could contain breaking changes, which are listed under "Upgrade notes".
 
+## 1.4.0 – the light of the hour
+
+- **A new look, in light and dark:** panes with an edge of light, a floating navigation bar, movement that answers a finger. It is shared with the other apps of the household (design language v8); pomale keeps its moss green on warm paper, its rounded headings and the ring. See [Design language](docs/design-language.md).
+- **Light or dark by choice:** *Account → Appearance* offers "Like the device", "Light" and "Dark". It applies to this device only and is not part of the account.
+- **Today** starts with a large ring for the day and one sentence: how many are still open and how many of them are begun. The habits stand in groups; a tap anywhere on a row checks it off, and the check is drawn at once. Undo, notes and the buttons for amounts are where they were.
+- **Week** starts with the quota over all habits, one sentence about what stayed open, and the number done on each day. The grid below works as before; each habit now also shows its quota in pieces.
+- **History** starts with its figures: the last 4 weeks with a field of their days, the last 12 with the ring, 26 and 52 weeks as bars. The trend and the calendar follow.
+- Notes and amounts open in a sheet that can be pulled down; Escape, the cross and "Cancel" close it as well.
+- "waiting to be sent" appears in a row only when sending takes longer than a second or the device is offline; before, it flashed up at every tap.
+- For contributors: `e2e/local.sh` runs all end-to-end tests on your own machine as CI does.
+- The API is unchanged. No migration.
+
 ## 1.3.0 – the last seven days for other apps
 
 - **`GET /api/v1/today` looks back a week:** `last_days` says for each of the seven days up to today how many habits were due and how many of them were done. vorzimma, the household's overview, draws its small chart of the week from it. Only added: keys and answers of earlier versions stay valid. See [docs/api.md](docs/api.md).

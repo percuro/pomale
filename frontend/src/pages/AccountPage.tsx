@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AppearanceChoice } from '../components/AppearanceChoice';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { OnlineOnly } from '../components/common/OnlineOnly';
 import { NewPasswordFields } from '../components/account/NewPasswordFields';
@@ -65,6 +66,11 @@ export function AccountPage() {
         <p className="subtle">{t('account.signedInAs', { username: me.username, role: t(`role.${me.role}`) })}</p>
       </div>
       <LogoutSection />
+      <AppearanceChoice
+        title={t('appearance.title')}
+        hint={t('appearance.hint')}
+        options={{ auto: t('appearance.auto'), light: t('appearance.light'), dark: t('appearance.dark') }}
+      />
       <OnlineOnly>
         {flash.reauth === 'ok' && <p role="status">{t('account.reauthDone')}</p>}
         <ProfileSection />
@@ -195,7 +201,7 @@ function PasswordSection() {
         <div className="button-row">
           <button
             type="submit"
-            className="button primary"
+            className="button"
             disabled={change.isPending || (confirm.length > 0 && password !== confirm)}
           >
             {me.has_password ? t('account.changePassword') : t('account.setPassword')}

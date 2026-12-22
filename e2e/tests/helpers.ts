@@ -3,10 +3,42 @@ import { expect, type APIRequestContext, type Browser, type BrowserContext, type
 
 export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-/** WCAG 2.2 AA violations on the page as it is now, one line each ("label: rule (count) selector"). */
+/** The bars that stay in place while the page scrolls under them (phone: top bar sticky, navigation fixed). */
+const BARS = '.topbar, .appnav';
+
+/**
+ * WCAG 2.2 AA violations on the page as it is now, one line each ("label: rule (count) selector").
+ *
+ * One exception: a target that is only too small because it scrolled half under the top bar or the
+ * bottom navigation. Which one that is depends on the scroll position and on the habits other tests
+ * left in the account, and scrolling frees it; it is not a target-size defect. Targets covered by
+ * anything else, and the bars' own buttons, are still checked.
+ */
 export async function axeViolations(page: Page, label: string): Promise<string[]> {
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  return result.violations.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`);
+  const violations = [];
+  for (const violation of result.violations) {
+    let nodes = violation.nodes;
+    if (violation.id === 'target-size') {
+      const kept = [];
+      for (const node of nodes) {
+        const covering = [...node.any, ...node.all, ...node.none].flatMap((check) => check.relatedNodes ?? []);
+        const selectors = covering.map((related) => related.target.join(' '));
+        const onlyBars =
+          selectors.length > 0 &&
+          (await page.evaluate(
+            ({ target, selectors, bars }) =>
+              document.querySelector(target)?.closest(bars) == null &&
+              selectors.every((selector) => document.querySelector(selector)?.closest(bars) != null),
+            { target: node.target.join(' '), selectors, bars: BARS },
+          ));
+        if (!onlyBars) kept.push(node);
+      }
+      nodes = kept;
+    }
+    if (nodes.length > 0) violations.push(`${label}: ${violation.id} (${nodes.length}) ${nodes[0].target.join(' ')}`);
+  }
+  return violations;
 }
 
 /** How far the page scrolls sideways (0 or less: it fits). */
