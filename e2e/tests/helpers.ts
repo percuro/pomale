@@ -22,7 +22,10 @@ export async function axeViolations(page: Page, label: string): Promise<string[]
     if (violation.id === 'target-size') {
       const kept = [];
       for (const node of nodes) {
-        const covering = [...node.any, ...node.all, ...node.none].flatMap((check) => check.relatedNodes ?? []);
+        // Only what covers it: the check of the distance (target-offset) names the neighbours as well
+        const covering = [...node.any, ...node.all, ...node.none]
+          .filter((check) => check.id === 'target-size')
+          .flatMap((check) => check.relatedNodes ?? []);
         const selectors = covering.map((related) => related.target.join(' '));
         const onlyBars =
           selectors.length > 0 &&
