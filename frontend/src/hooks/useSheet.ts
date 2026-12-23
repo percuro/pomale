@@ -36,6 +36,25 @@ export function useSheet(onClose: () => void, { fields = false, step }: { fields
     element.querySelector('.sheet-body')?.scrollTo(0, 0);
   }, [fields, step]);
 
+  // Text that scrolls and holds nothing to focus takes the focus itself, or no key would scroll it: Safari leaves that to the page
+  useEffect(() => {
+    const body = dialog.current!.querySelector<HTMLElement>('.sheet-body');
+    if (!body) return;
+    const check = () => {
+      const alone = body.scrollHeight > body.clientHeight && !body.querySelector('a[href], :enabled, summary, [tabindex="0"]');
+      if (alone) body.tabIndex = 0;
+      else body.removeAttribute('tabindex');
+    };
+    const size = new ResizeObserver(check);
+    const content = new MutationObserver(check);
+    size.observe(body);
+    content.observe(body, { childList: true, subtree: true });
+    return () => {
+      size.disconnect();
+      content.disconnect();
+    };
+  }, []);
+
   const close = useCallback(() => {
     if (leaving.current) return;
     if (calm() || !panel.current) return closing.current();
