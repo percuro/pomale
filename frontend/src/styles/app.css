@@ -295,9 +295,10 @@ fieldset.plain { display: grid; gap: var(--space-2); min-width: 0; }
   .year-rows .weave { grid-area: 2 / 1 / auto / span 2; }
 }
 @media (min-width: 37.5rem) {
-  /* Under the ribbons, not under the names */
+  /* Under the ribbons, not under the names. With its end named: left to itself, the area of something
+     placed absolutely reaches to the edge, and the months would drift past their weeks */
   .year .months { display: grid; grid-template-columns: var(--name) minmax(0, 1fr) var(--share); }
-  .year .months > span { grid-column: 2; }
+  .year .months > span { grid-column: 2 / 3; }
 }
 
 .habit-history { display: grid; gap: var(--space-6); margin-top: var(--space-7); }
