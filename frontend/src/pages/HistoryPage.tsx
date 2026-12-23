@@ -87,12 +87,14 @@ function Year({ habits, chosen, weeks }: { habits: HistoryHabit[]; chosen: numbe
                 replace
                 preventScrollReset
                 aria-current={habit.id === chosen ? 'true' : undefined}
-                aria-label={due > 0 ? t('history.yearLabel', { habit: habit.name, done, due, percent: format.percent(done / due) }) : t('history.yearLabelNone', { habit: habit.name })}
                 onClick={showDays}
               >
-                <span className="year-name">{habit.name}{habit.archived && <small> {t('week.archived')}</small>}</span>
+                <span className="sr-only">
+                  {due > 0 ? t('history.yearLabel', { habit: habit.name, done, due, percent: format.percent(done / due) }) : t('history.yearLabelNone', { habit: habit.name })}
+                </span>
+                <span className="year-name" aria-hidden="true">{habit.name}{habit.archived && <small> {t('week.archived')}</small>}</span>
                 <Weave habitId={habit.id} color={habit.color} rows={[habit.weeks.slice(-weeks).map(weekPatch)]} />
-                <span className="year-share">{due > 0 ? format.percent(done / due) : '–'}</span>
+                <span className="year-share" aria-hidden="true">{due > 0 ? format.percent(done / due) : '–'}</span>
               </Link>
             </li>
           );

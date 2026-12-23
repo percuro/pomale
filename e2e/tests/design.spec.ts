@@ -3,7 +3,7 @@ import { axeViolations, createHabit, freshContext, setDay, sidewaysOverflow, tod
 
 const PAGES = ['/today', '/week', '/history', '/habits', '/account', '/admin'];
 
-/** Habits of every goal type, with a day that is done, so that all states of the ring appear. */
+/** Habits of every goal type, with a day that is done, so that all states of a swatch appear. */
 async function someHabits(page: Page) {
   const request = page.request;
   const day = await today(request);
@@ -22,7 +22,7 @@ async function open(page: Page, path: string) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`no accessibility violations in the ${scheme} scheme (WCAG 2.2 AA)`, async ({ page, browser, baseURL }) => {
-    // Without motion: a tile that is still fading in has no colours to measure
+    // Without motion: something that is still fading in has no colours to measure
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await someHabits(page);
     const found: string[] = [];

@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
-import { createLink, freshContext } from './helpers';
+import { closeSheet, createLink, freshContext, openRow } from './helpers';
 import { dexLogin, forgetProviderAccounts, nav, OIDC } from './oidc-helpers';
 
 /** Where e2e/local.sh or CI runs Dex */
@@ -32,10 +32,13 @@ test.describe('sign-in through OIDC (Dex)', () => {
     const { context, page, username } = await signUpWithDex(browser, request, baseURL!, 'anna@example.org');
     await page.goto('/account');
     await expect(page.getByText(`Angemeldet als ${username}`)).toBeVisible();
-    await expect(page.getByText('Mit Dex verknüpft als anna@example.org')).toBeVisible();
+    await expect(await openRow(page, 'Anmeldung mit Dex')).toContainText('Mit Dex verknüpft als anna@example.org');
+    await closeSheet(page);
     // No password yet: the account can set one, without a current password
-    await expect(page.getByRole('button', { name: 'Passwort festlegen' })).toBeVisible();
-    await expect(page.getByLabel('Aktuelles Passwort')).toHaveCount(0);
+    const password = await openRow(page, 'Passwort');
+    await expect(password.getByRole('button', { name: 'Passwort festlegen' })).toBeVisible();
+    await expect(password.getByLabel('Aktuelles Passwort')).toHaveCount(0);
+    await closeSheet(page);
 
     await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
     await page.getByRole('button', { name: 'Anmelden mit Dex' }).click();
@@ -102,21 +105,20 @@ test.describe('sign-in through OIDC (Dex)', () => {
 
   test('the admin links and unlinks their account and sees it in the log', async ({ page }) => {
     await page.goto('/account');
-    await page.getByRole('button', { name: 'Mit Dex verknüpfen' }).click();
-    const dialog = page.getByRole('alertdialog');
-    await dialog.getByLabel('Passwort zur Bestätigung').fill(ADMIN_PASSWORD);
-    await dialog.getByRole('button', { name: 'Mit Dex verknüpfen' }).click();
+    const signIn = await openRow(page, 'Anmeldung mit Dex');
+    await signIn.getByLabel('Passwort zur Bestätigung').fill(ADMIN_PASSWORD);
+    await signIn.getByRole('button', { name: 'Mit Dex verknüpfen' }).click();
     await dexLogin(page, 'ben@example.org');
+    // Back on the account page, with the sheet it left from
     await expect(page.getByRole('status').filter({ hasText: 'Mit Dex verknüpft.' })).toBeVisible();
-    await expect(page.getByText('Mit Dex verknüpft als ben@example.org')).toBeVisible();
+    await expect(signIn).toContainText('Mit Dex verknüpft als ben@example.org');
 
-    await page.getByRole('button', { name: 'Verknüpfung lösen' }).click();
-    await dialog.getByLabel('Passwort zur Bestätigung').fill(ADMIN_PASSWORD);
-    await dialog.getByRole('button', { name: 'Verknüpfung lösen' }).click();
-    await expect(page.getByText('Nicht mit Dex verknüpft.')).toBeVisible();
+    await signIn.getByLabel('Passwort zur Bestätigung').fill(ADMIN_PASSWORD);
+    await signIn.getByRole('button', { name: 'Verknüpfung lösen' }).click();
+    await expect(signIn).toContainText('Nicht mit Dex verknüpft.');
 
     await page.goto('/admin');
-    const log = page.locator('.audit-list');
+    const log = await openRow(page, 'Protokoll');
     await expect(log.getByText('mit dem Anbieter verknüpft').first()).toBeVisible();
     await expect(log.getByText(/Anbieter-Verknüpfung von \S+ entfernt von/).first()).toBeVisible();
   });

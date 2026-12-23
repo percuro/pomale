@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test';
-import { createHabit, uniqueName } from './helpers';
+import { copyValue, createHabit, openRow, uniqueName } from './helpers';
 
 test('shortcut key checks off today and stops working after revoking', async ({ page, request, playwright, baseURL }) => {
   const name = uniqueName('Wasser');
   const habit = await createHabit(request, name);
   await page.goto('/habits');
-  const item = page.locator('li.habit-item', { hasText: name });
-  await item.getByRole('button', { name: 'Kurzbefehl', exact: true }).click();
-  await item.getByRole('button', { name: 'Schlüssel anlegen' }).click();
-  const header = item.locator('.copy-field', { hasText: 'Header Authorization' }).locator('code');
+  const panel = await openRow(page, name);
+  await panel.getByRole('button', { name: /^Kurzbefehl/ }).click();
+  await panel.getByRole('button', { name: 'Schlüssel anlegen' }).click();
+  const header = copyValue(panel, 'Header Authorization');
   const authorization = (await header.textContent())!.trim();
   expect(authorization).toMatch(/^Bearer pm_/);
-  await expect(item.locator('.copy-field', { hasText: 'URL' }).locator('code')).toHaveText(
+  await expect(copyValue(panel, 'URL')).toHaveText(
     `${baseURL}/api/v1/habits/${habit.id}/days/today`,
   );
 
@@ -32,8 +32,8 @@ test('shortcut key checks off today and stops working after revoking', async ({ 
   expect((await first.json()).message).toContain(name);
   expect((await (await tap()).json()).result).toBe('already_done');
 
-  await item.getByRole('button', { name: 'Fertig, Schlüssel ausblenden' }).click();
-  await item.getByRole('button', { name: /Schlüssel .* widerrufen/ }).click();
+  await panel.getByRole('button', { name: 'Fertig, Schlüssel ausblenden' }).click();
+  await panel.getByRole('button', { name: /Schlüssel .* widerrufen/ }).click();
   await expect.poll(async () => (await tap()).status()).toBe(401);
   await shortcut.dispose();
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHabit, createLink, freshContext, newAccount, uniqueName } from './helpers';
+import { closeSheet, createHabit, createLink, freshContext, newAccount, openRow, uniqueName } from './helpers';
 
 test('admin invites, the new account accepts in its own browser and sees only its own habits', async ({
   page,
@@ -11,12 +11,15 @@ test('admin invites, the new account accepts in its own browser and sees only it
   await createHabit(request, adminHabit);
 
   await page.goto('/admin');
-  await page.getByLabel('Notiz (optional)').fill('für Anna');
-  await page.getByRole('button', { name: 'Link erstellen' }).click();
-  const url = (await page.locator('.created-token code').textContent())!.trim();
+  await page.getByRole('button', { name: 'Einladen', exact: true }).click();
+  const invite = page.getByRole('dialog');
+  await invite.getByLabel('Notiz (optional)').fill('für Anna');
+  await invite.getByRole('button', { name: 'Link erstellen' }).click();
+  const url = await invite.getByLabel('URL', { exact: true }).inputValue();
   expect(url).toMatch(/\/invite#[\w-]{40,}$/);
-  await page.getByRole('button', { name: 'Fertig, Link ausblenden' }).click();
-  await expect(page.getByText('Einladung – für Anna')).toBeVisible();
+  await invite.getByRole('button', { name: 'Fertig, Link ausblenden' }).click();
+  await closeSheet(page);
+  await expect(page.getByRole('main').getByText('Einladung – für Anna')).toBeVisible();
 
   const anna = await freshContext(browser, baseURL!, { timezoneId: 'Europe/Berlin' });
   const annaPage = await anna.newPage();
@@ -29,13 +32,17 @@ test('admin invites, the new account accepts in its own browser and sees only it
 
   const annaHabit = uniqueName('Annas Gewohnheit');
   await annaPage.goto('/habits');
-  await annaPage.getByLabel('Name').fill(annaHabit);
-  await annaPage.getByRole('button', { name: 'Anlegen', exact: true }).click();
-  await expect(annaPage.locator('li.habit-item', { hasText: annaHabit })).toBeVisible();
+  await annaPage.getByRole('button', { name: 'Neue Gewohnheit' }).click();
+  const form = annaPage.getByRole('dialog');
+  await form.getByLabel('Name', { exact: true }).fill(annaHabit);
+  await form.getByRole('button', { name: 'Anlegen', exact: true }).click();
+  await expect(annaPage.getByRole('dialog')).toHaveCount(0);
+  await expect(annaPage.getByRole('status').filter({ hasText: `„${annaHabit}“ ist angelegt.` })).toBeVisible();
+  await expect(annaPage.getByRole('main').getByRole('listitem').filter({ hasText: annaHabit })).toBeVisible();
   await expect(annaPage.getByText(adminHabit)).toHaveCount(0);
 
   await page.goto('/habits');
-  await expect(page.locator('li.habit-item', { hasText: adminHabit })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: adminHabit })).toBeVisible();
   await expect(page.getByText(annaHabit)).toHaveCount(0);
 
   // The link works only once
@@ -82,7 +89,8 @@ test('a session on another device can be logged out from the account page', asyn
   await expect(laptopPage.getByRole('navigation', { name: 'Ansichten' })).toBeVisible();
 
   await phone.page.goto('/account');
-  const other = phone.page.locator('.token-list li').filter({ hasNotText: 'dieses Gerät' });
+  const sessions = await openRow(phone.page, 'Geräte');
+  const other = sessions.getByRole('listitem').filter({ hasNotText: 'dieses Gerät' });
   await expect(other).toHaveCount(1);
   await other.getByRole('button', { name: /abmelden/ }).click();
   await expect(other).toHaveCount(0);
@@ -109,8 +117,10 @@ test('an English browser gets an English interface, and the account can switch t
   await expect(header).not.toContainText(/Heute|Woche|Gewohnheiten|Konto|Abmelden/);
 
   await page.goto('/account');
-  await page.getByLabel('Language').selectOption('de');
-  await page.getByRole('button', { name: 'Save' }).click();
+  // A choice is saved at once (click, not check: the radio follows the request, not the tap itself)
+  await (await openRow(page, 'Language')).getByRole('radio', { name: 'Deutsch' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await closeSheet(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Konto' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await account.context.close();
@@ -138,8 +148,10 @@ test('changing the time zone moves "today", and the device time zone is offered'
     new Intl.DateTimeFormat('de-AT', { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(new Date());
   for (const zone of ['Pacific/Kiritimati', 'Pacific/Honolulu']) {
     await page.goto('/account');
-    await page.getByLabel('Zeitzone').selectOption(zone);
-    await page.getByRole('button', { name: 'Speichern' }).click();
+    const zones = await openRow(page, 'Zeitzone');
+    await zones.getByLabel('Zeitzone').selectOption(zone);
+    await zones.getByRole('button', { name: 'Speichern' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Gespeichert.')).toBeVisible();
     await page.goto('/today');
     await expect(page.locator('.page-head')).toContainText(longDate(zone));
@@ -151,14 +163,18 @@ test('a later day end keeps the night in the day before', async ({ request, brow
   const account = await newAccount(browser, request, baseURL!, { accountTimezone: 'UTC' });
   const page = account.page;
   await page.goto('/account');
-  await expect(page.getByLabel('Mein Tag endet um')).toHaveValue('0');
-  await page.getByLabel('Mein Tag endet um').selectOption('3');
-  await page.getByRole('button', { name: 'Speichern' }).click();
-  await expect(page.getByText('Gespeichert.')).toBeVisible();
+  const choice = (await openRow(page, 'Tagesende')).getByRole('group', { name: 'Mein Tag endet um' });
+  await expect(choice.getByRole('radio', { name: 'Mitternacht (Standard)' })).toBeChecked();
+  // A choice is saved at once
+  await choice.getByRole('radio', { name: '03:00' }).click();
+  await expect(choice.getByRole('radio', { name: '03:00' })).toBeChecked();
+  const dayEnd = async () =>
+    ((await (await account.context.request.get('/api/v1/auth/me')).json()) as { day_end_hour: number }).day_end_hour;
+  await expect.poll(dayEnd).toBe(3);
   await page.reload();
-  await expect(page.getByLabel('Mein Tag endet um')).toHaveValue('3');
-  const me = (await (await account.context.request.get('/api/v1/auth/me')).json()) as { day_end_hour: number };
-  expect(me.day_end_hour).toBe(3);
+  await expect(choice.getByRole('radio', { name: '03:00' })).toBeChecked();
+  await closeSheet(page);
+  await expect(page.getByRole('button', { name: 'Tagesende 03:00' })).toBeVisible();
 
   // 01:30 on the clock: "today" is still the day before, and the page says why. Only the browser
   // clock is moved, so nothing is checked off here; the server side is covered by the unit tests.

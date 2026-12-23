@@ -1,7 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { SETUP_CHECK } from '../global-setup';
-import { axeViolations, createHabit, createLink, freshContext, newAccount, sidewaysOverflow, todayRow, uniqueName } from './helpers';
+import {
+  axeViolations,
+  closeSheet,
+  createHabit,
+  createLink,
+  freshContext,
+  newAccount,
+  openRow,
+  sheetOverflow,
+  sidewaysOverflow,
+  today,
+  todayRow,
+  uniqueName,
+} from './helpers';
 
 // The page scans in design.spec.ts see each page as it loads. These see what only appears after
 // a click (dialogs, forms, results), the pages without an account, and the English interface.
@@ -84,35 +97,42 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.goto('/habits');
     await heading(page);
-    const item = page.locator('li.habit-item', { hasText: plain });
-    await item.getByRole('button', { name: 'Kurzbefehl', exact: true }).click();
-    await item.getByRole('button', { name: 'Schlüssel anlegen' }).click();
-    await expect(item.getByRole('status').filter({ hasText: 'Bearer' })).toBeVisible();
+    const habit = await openRow(page, plain);
+    await habit.getByRole('button', { name: /^Kurzbefehl/ }).click();
+    await habit.getByRole('button', { name: 'Schlüssel anlegen' }).click();
+    await expect(habit.getByRole('status').filter({ hasText: 'angelegt' })).toBeVisible();
+    await expect(habit.getByText(/^Bearer pm_/)).toBeVisible();
     await scan('shortcut key');
-    await item.getByRole('button', { name: 'Bearbeiten' }).click();
+    await closeSheet(page);
+    await (await openRow(page, plain)).getByRole('button', { name: /^Bearbeiten/ }).click();
     await expect(page.getByRole('button', { name: 'Speichern' })).toBeVisible();
     await scan('editing a habit');
-    await page.getByRole('button', { name: 'Abbrechen' }).first().click();
-    await page.locator('details.archived > summary').click();
+    await closeSheet(page);
+    await openRow(page, 'Archiviert');
     await scan('archived habits');
-    await page.getByRole('button', { name: `Gruppe ${group} löschen` }).click();
+    await closeSheet(page);
+    const groups = await openRow(page, 'Gruppen');
+    await groups.getByRole('button', { name: `Gruppe ${group} bearbeiten` }).click();
+    await groups.getByRole('button', { name: 'Gruppe löschen' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await scan('confirmation');
     await page.getByRole('alertdialog').getByRole('button', { name: 'Abbrechen' }).click();
 
     await page.goto('/account');
     await heading(page);
-    const keys = page.locator('section', { has: page.getByRole('heading', { name: 'API-Schlüssel' }) });
+    const keys = await openRow(page, 'API-Schlüssel');
     await keys.getByLabel('Name').fill(uniqueName('Skript'));
     await keys.getByRole('button', { name: 'Schlüssel anlegen' }).click();
     await expect(keys.getByRole('status').filter({ hasText: 'angelegt' })).toBeVisible();
     await scan('new API key');
     await page.goto('/admin');
     await heading(page);
+    await page.getByRole('button', { name: 'Einladen', exact: true }).click();
     await page.getByRole('button', { name: 'Link erstellen' }).click();
     await expect(page.getByRole('button', { name: 'Fertig, Link ausblenden' })).toBeVisible();
     await scan('invitation link');
-    const backups = page.locator('section', { has: page.getByRole('heading', { name: 'Backups' }) });
+    await closeSheet(page);
+    const backups = await openRow(page, 'Backups');
     await backups.getByRole('button', { name: 'Jetzt sichern' }).click();
     await expect(backups.getByRole('status').first()).toBeVisible();
     await scan('backup result');
@@ -123,12 +143,94 @@ for (const scheme of ['light', 'dark'] as const) {
     await account.page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await account.page.goto('/account');
     await heading(account.page);
-    const data = account.page.locator('section', { has: account.page.getByRole('heading', { name: 'Deine Daten' }) });
+    const data = await openRow(account.page, 'Deine Daten');
     await data.getByLabel('Export-Datei (.json)').setInputFiles({ name: 'pomale.json', mimeType: 'application/json', buffer: Buffer.from(file) });
     await expect(data.getByText(/Die Datei enthält/)).toBeVisible();
     found.push(...(await axeViolations(account.page, 'import preview')));
     await account.context.close();
 
+    expect(found).toEqual([]);
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`sheets and the sorting mode have no violations and fit 320 px (${scheme})`, async ({ page, request, browser, baseURL }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    const name = uniqueName('Blatt');
+    const habit = await createHabit(request, name, { cue: 'nach dem Abendessen', reminders: ['20:00'] });
+    // Two, so that there is something to sort
+    await createHabit(request, uniqueName('Blatt'));
+    expect((await request.post('/api/v1/groups', { data: { name: uniqueName('Morgens') } })).ok()).toBeTruthy();
+    const day = await today(request);
+    const created = await request.post('/api/v1/pauses', { data: { habit_id: habit.id, start_on: day, end_on: day, reason: 'Urlaub' } });
+    expect(created.status(), await created.text()).toBe(201);
+    const { id: pause } = (await created.json()) as { id: number };
+    const person = await newAccount(browser, request, baseURL!);
+    await person.context.close();
+
+    const found: string[] = [];
+    const size = page.viewportSize()!;
+    /** axe at the usual width, then the sideways scroll of sheet and page at 320 px */
+    const scan = async (label: string, sheet = true) => {
+      await page.waitForLoadState('networkidle');
+      found.push(...(await axeViolations(page, label)));
+      await page.setViewportSize({ width: 320, height: 640 });
+      if (sheet) expect(await sheetOverflow(page), label).toBeLessThanOrEqual(0);
+      expect(await sidewaysOverflow(page), label).toBeLessThanOrEqual(0);
+      await page.setViewportSize(size);
+    };
+    const dialog = page.getByRole('dialog');
+    const visit = async (path: string) => {
+      await page.goto(path);
+      await expect(dialog).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    };
+
+    await visit('/habits?open=new');
+    await dialog.getByText('Farbe, Erinnerung, Beginn').click();
+    await expect(dialog.getByLabel('Beginnt am')).toBeVisible();
+    await scan('new habit');
+
+    await visit(`/habits?open=habit-${habit.id}`);
+    await scan('habit');
+    await dialog.getByRole('button', { name: /^Bearbeiten/ }).click();
+    await expect(dialog.getByRole('button', { name: 'Speichern' })).toBeVisible();
+    await scan('habit edit');
+
+    await visit('/habits?open=groups');
+    await expect(dialog.getByRole('button', { name: /bearbeiten$/ }).first()).toBeVisible();
+    await scan('groups');
+    await visit('/habits?open=pauses');
+    await expect(dialog.getByRole('listitem').filter({ hasText: name })).toBeVisible();
+    await scan('pauses');
+
+    await page.goto('/habits');
+    await heading(page);
+    await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
+    await expect(page.getByRole('button', { name: `${name} sortieren` })).toBeVisible();
+    await scan('sorting', false);
+
+    // Each with something only its loaded content has
+    const sheets = {
+      password: () => dialog.getByLabel('Aktuelles Passwort'),
+      devices: () => dialog.getByRole('listitem').filter({ hasText: 'dieses Gerät' }),
+      keys: () => dialog.getByRole('button', { name: 'Schlüssel anlegen' }),
+      data: () => dialog.getByText(/nur in ein Konto ohne Gewohnheiten/),
+      delete: () => dialog.getByRole('button', { name: 'Endgültig löschen' }),
+      appearance: () => dialog.getByRole('radio', { name: 'Dunkel' }),
+    };
+    for (const [open, content] of Object.entries(sheets)) {
+      await visit(`/account?open=${open}`);
+      await expect(content()).toBeVisible();
+      await scan(`account ${open}`);
+    }
+
+    await visit(`/admin?open=person-${person.id}`);
+    await expect(dialog).toContainText(`@${person.username}`);
+    await scan('person');
+
+    expect((await request.delete(`/api/v1/pauses/${pause}`)).ok()).toBeTruthy();
     expect(found).toEqual([]);
   });
 }

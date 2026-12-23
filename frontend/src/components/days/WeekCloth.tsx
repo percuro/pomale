@@ -15,7 +15,8 @@ export function WeekCloth({ habits, today }: { habits: HabitDays[]; today: strin
   // Many habits stay one picture: their ribbons get thinner, in whole threads
   const height = habits.length <= 6 ? 20 : habits.length <= 10 ? 16 : habits.length <= 16 ? 12 : 8;
   return (
-    <Link to="/week" className="week-cloth" aria-label={t('today.seeWeek')} style={{ '--row': `${height}px`, '--now': now } as CSSProperties}>
+    <Link to="/week" className="week-cloth" style={{ '--row': `${height}px`, '--now': now } as CSSProperties}>
+      <span className="sr-only">{t('today.seeWeek')}</span>
       <span className="cloth-days" aria-hidden="true">
         {[0, 1, 2, 3, 4, 5, 6].map((index) => (
           <span key={index} className={index === now ? 'now' : undefined}>{format.weekdayShort(index).slice(0, 2)}</span>

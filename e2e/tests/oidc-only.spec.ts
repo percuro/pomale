@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openRow } from './helpers';
 import { dexLogin, nav, OIDC, OIDC_ONLY_URL } from './oidc-helpers';
 
 // Second instance: PASSWORD_LOGIN=off, OIDC_AUTO_CREATE=on, set up through the provider
@@ -40,9 +41,14 @@ test.describe('instance without passwords', () => {
     await expect(nav(ben)).toBeVisible();
     await ben.goto('/account');
     await expect(ben.getByText('Angemeldet als ben (Benutzer')).toBeVisible();
-    // Passwords are off: no password section, the link cannot be removed
-    await expect(ben.getByRole('heading', { name: 'Passwort' })).toHaveCount(0);
-    await expect(ben.getByRole('button', { name: 'Verknüpfung lösen' })).toHaveCount(0);
+    // Passwords are off: no password row or sheet, the link cannot be removed
+    const signIn = await openRow(ben, 'Anmeldung mit Dex');
+    await expect(signIn).toContainText('Mit Dex verknüpft als ben@example.org');
+    await expect(signIn.getByRole('button', { name: 'Verknüpfung lösen' })).toHaveCount(0);
+    await expect(ben.getByRole('main').getByRole('button', { name: /^Passwort/ })).toHaveCount(0);
+    await ben.goto('/account?open=password');
+    await expect(ben.getByRole('main').getByRole('button', { name: /^Geräte/ })).toBeVisible();
+    await expect(ben.getByRole('dialog')).toHaveCount(0);
     await context.close();
   });
 });

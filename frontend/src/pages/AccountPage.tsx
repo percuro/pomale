@@ -59,8 +59,10 @@ export function AccountPage() {
   // What the OIDC callback reported (#oidc=linked, #reauth=ok, #error=…), read once
   const callback = useCallbackParams();
   useSheetAfterReturn(open, show, !!(callback.oidc || callback.reauth || callback.error));
-  const [done, setDone] = useState(() => (callback.oidc === 'linked' ? t('account.oidcLinkedNow', { provider }) : ''));
+  const [message, setDone] = useState('');
   const [arrived, setArrived] = useState(true);
+  // Said while rendering: the name of the provider arrives after the first one
+  const done = message || (arrived && callback.oidc === 'linked' ? t('account.oidcLinkedNow', { provider }) : '');
   const report = arrived && (callback.error || callback.reauth === 'ok') && (
     callback.error
       ? <p className="error" role="alert">{codeMessage(callback.error, t) ?? t('error.unknown')}</p>
