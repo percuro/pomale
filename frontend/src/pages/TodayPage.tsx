@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { NoteDialog } from '../components/days/NoteDialog';
 import { addDays, dayEndTime, weekStart } from '../lib/dates';
 import { byGroup, colorStyle } from '../lib/habit-style';
-import { ProgressRing } from '../components/days/ProgressRing';
 import { StateIcon } from '../components/days/StateIcon';
+import { WeekCloth } from '../components/days/WeekCloth';
 import { MinusIcon, PencilIcon, PlusIcon, UndoIcon } from '../components/Icons';
 import { useErrorText, useI18n } from '../i18n/context';
 import type { Translate } from '../i18n/core';
-import { sparks } from '../lib/touch';
 import type { Day, HabitDays } from '../lib/types';
 import { setDay, useDays } from '../hooks/useDays';
 import { useOnline } from '../hooks/useOnline';
@@ -62,46 +61,41 @@ export function TodayPage() {
     .filter((row): row is Row => Boolean(row.day));
   const bySection = (section: Section) => rows.filter((row) => sectionOf(row) === section);
   const main = bySection('main');
-  const doneCount = main.filter((row) => row.day.done).length;
   const groups = byGroup(
     main.map((row) => ({ ...row, group_id: row.habit.group_id })),
     days.data.groups,
   );
   const showGroupNames = groups.some((group) => group.id !== null);
+  const aside = (['doneThisWeek', 'unplanned', 'paused'] as const).map((section) => ({ section, items: bySection(section) }));
+  // The cloth has its rows in the order of the list beside it
+  const inOrder = [...groups.flatMap((group) => group.items), ...aside.flatMap(({ items }) => items)].map((row) => row.habit);
 
-  const finished = main.length > 0 && doneCount === main.length;
   const rowProps = { onNote: setNoteFor, showPending: slow || !online };
 
   return (
     <div className="today">
       <div className="page-head today-head">
-        {main.length > 0 && (
-          <ProgressRing done={doneCount} total={main.length} finished={finished}>
-            <span className="sr-only">{t('today.progress', { done: doneCount, total: main.length })}</span>
-            <b aria-hidden="true">{doneCount}</b>
-            <small aria-hidden="true">{t('figure.of', { total: main.length })}</small>
-          </ProgressRing>
-        )}
-        <div>
-          <h1>{t('today.title')}</h1>
-          <p className="subtle">{format.longDate(today)}</p>
-          {rows.length > 0 && <p className="says">{sentence(main, t)}</p>}
-          {/* After midnight it still says "yesterday's" date: say why */}
-          {beforeDayEnd && <p className="subtle small">{t('today.dayRunsUntil', { time: dayEndTime(me.day_end_hour) })}</p>}
-        </div>
+        {/* The day in one sentence is the headline; "Today" stays in the name of the page and of the window */}
+        <h1>
+          {rows.length > 0 ? <><span className="sr-only">{t('today.title')}: </span>{sentence(main, t)}</> : t('today.title')}
+        </h1>
+        <p className="subtle">{format.longDate(today)}</p>
+        {/* After midnight it still says "yesterday's" date: say why */}
+        {beforeDayEnd && <p className="subtle small">{t('today.dayRunsUntil', { time: dayEndTime(me.day_end_hour) })}</p>}
+        {inOrder.length > 0 && <WeekCloth habits={inOrder} today={today} />}
       </div>
 
       <div className="today-lists">
       {rows.length === 0 && (
         <p className="empty">
-          {t('today.empty')} <Link to="/habits">{t('today.createHabit')}</Link>
+          {t('today.empty')} <Link to="/habits?open=new">{t('today.createHabit')}</Link>
         </p>
       )}
 
       {groups.map((group) => (
         <section key={group.id ?? 'none'} className="today-group" aria-label={group.name ?? t('today.otherGroup')}>
           {showGroupNames && <h2 className="group-title">{group.name ?? t('today.otherGroup')}</h2>}
-          <ul className="group today-list">
+          <ul className="today-list">
             {group.items.map((row) => (
               <TodayRow key={row.habit.id} {...row} {...rowProps} />
             ))}
@@ -109,8 +103,7 @@ export function TodayPage() {
         </section>
       ))}
 
-      {(['doneThisWeek', 'unplanned', 'paused'] as const).map((section) => {
-        const items = bySection(section);
+      {aside.map(({ section, items }) => {
         if (!items.length) return null;
         const title = {
           doneThisWeek: t('today.doneThisWeek', { count: items.length }),
@@ -120,7 +113,7 @@ export function TodayPage() {
         return (
           <details className="unplanned" key={section}>
             <summary>{title}</summary>
-            <ul className="group today-list">
+            <ul className="today-list">
               {items.map((row) => (
                 <TodayRow key={row.habit.id} {...row} {...rowProps} />
               ))}
@@ -160,7 +153,6 @@ function sentence(rows: Row[], t: Translate): string {
  */
 function TodayRow({ habit, day, onNote, showPending }: Row & { onNote: (row: Row) => void; showPending: boolean }) {
   const { t } = useI18n();
-  const row = useRef<HTMLLIElement>(null);
   const quantity = day.goal_type === 'quantity';
   const value = day.value ?? 0;
   const target = day.target ?? 1;
@@ -176,9 +168,6 @@ function TodayRow({ habit, day, onNote, showPending }: Row & { onNote: (row: Row
   const longest = quantity ? 'partial' : day.planned ? 'done' : 'extra_done';
 
   const change = (next: boolean | number) => {
-    const done = typeof next === 'number' ? next >= target : next;
-    const ring = row.current?.querySelector('.state-icon');
-    if (done && !day.done && ring) sparks(ring);
     setDay(habit.id, day.date, typeof next === 'number' ? { value: Math.max(0, Math.min(9999, next)) } : next, day.version);
   };
   const finish = () => {
@@ -186,9 +175,9 @@ function TodayRow({ habit, day, onNote, showPending }: Row & { onNote: (row: Row
   };
 
   return (
-    <li ref={row} className={`today-row${quantity ? ' quantity' : ''} state-${day.state}`} style={colorStyle(habit.color)}>
+    <li className={`today-row${quantity ? ' quantity' : ''} state-${day.state}`} style={colorStyle(habit.color)}>
       <button type="button" className={day.done ? 'row today-main done' : 'row today-main'} aria-pressed={day.done} onClick={finish}>
-        <StateIcon state={day.state} value={day.value} target={day.target} />
+        <StateIcon habit={habit} day={day} target={day.target} />
         <span className="main">
           <span className="title today-name">{habit.name}</span>
           {habit.cue && <span className="meta">{habit.cue}</span>}

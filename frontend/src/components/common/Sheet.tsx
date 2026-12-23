@@ -15,19 +15,22 @@ export function Sheet({
   title,
   text,
   fields = false,
+  step,
   locked = false,
   onClose,
   children,
 }: {
-  /** The whole name for screen readers: "Note: Read, Tuesday, November 24" */
-  label: string;
+  /** The whole name for screen readers, where it is more than both below: "Note: Read, Tuesday, November 24" */
+  label?: string;
   /** What it is about, small: "Note" */
   name: string;
-  /** Whose it is, large: "Read" */
+  /** Whose it is, or what is asked, large: "Read" */
   title: string;
   text?: ReactNode;
   /** The first field gets the focus instead of the heading */
   fields?: boolean;
+  /** For a sheet that goes on to other content: the focus starts again when it changes */
+  step?: string;
   /** While something is being saved, nothing closes it */
   locked?: boolean;
   onClose: () => void;
@@ -35,13 +38,13 @@ export function Sheet({
 }) {
   const t = useT();
   const id = useId();
-  const { dialog, panel, head, heading, close } = useSheet(onClose, { fields });
+  const { dialog, panel, head, heading, close } = useSheet(onClose, { fields, step });
   const { ref, onCancel, onClick } = dialog;
   return createPortal(
     <dialog
       ref={ref}
       className="sheet"
-      aria-label={label}
+      aria-label={label ?? `${name}: ${title}`}
       aria-describedby={text ? id : undefined}
       onCancel={(event) => (locked ? event.preventDefault() : onCancel(event))}
       onClick={(event) => {

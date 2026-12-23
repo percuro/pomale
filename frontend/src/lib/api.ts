@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
+import { API_BASE_URL } from './api-base';
 
 /** Error body of the API: {detail, code} plus optional extra fields (e.g. `server` on a 409). */
 export interface ApiErrorBody {

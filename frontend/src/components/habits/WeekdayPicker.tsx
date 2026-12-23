@@ -18,7 +18,7 @@ export function WeekdayPicker({
 }) {
   const { t, format } = useI18n();
   return (
-    <fieldset className="weekday-picker">
+    <fieldset className="plain">
       <legend>{legend ?? t('weekdays.legend')}</legend>
       <div className="chips weekdays">
         {[0, 1, 2, 3, 4, 5, 6].map((i) => {

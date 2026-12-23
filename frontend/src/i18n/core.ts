@@ -96,6 +96,8 @@ export interface Formatters {
   weekdays(mask: number): string;
   /** "November 2026" */
   monthYear(iso: string): string;
+  /** "Nov" */
+  monthShort(iso: string): string;
   /** 0.83 → "83%" / "83 %" */
   percent(ratio: number): string;
   /** A file size: "820 kB", "1.4 MB" */
@@ -110,6 +112,7 @@ export function createFormatters(locale: Locale, t: Translate): Formatters {
   const dayLong = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
   const stamp = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const monthName = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
   const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const unit = (name: string) =>
     new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: 1 });
@@ -133,6 +136,7 @@ export function createFormatters(locale: Locale, t: Translate): Formatters {
       return [0, 1, 2, 3, 4, 5, 6].filter((i) => mask & (1 << i)).map(weekdayShort).join(', ');
     },
     monthYear: (iso) => month.format(parseIso(iso)),
+    monthShort: (iso) => monthName.format(parseIso(iso)).slice(0, 3),
     percent: (ratio) => percent.format(ratio),
     bytes: (size) =>
       size < 1000

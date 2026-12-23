@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useT } from '../../i18n/context';
+import { colorStyle } from '../../lib/habit-style';
 import { HABIT_COLORS, type HabitColor } from '../../lib/types';
 
 /** Radio group of the fixed palette; every option is named, the colour is only a hint. */
@@ -7,17 +8,14 @@ export function ColorPicker({ value, onChange }: { value: HabitColor | null; onC
   const t = useT();
   const name = useId();
   return (
-    <fieldset className="weekday-picker">
+    <fieldset className="plain">
       <legend>{t('habits.color')}</legend>
       <div className="chips">
         {[null, ...HABIT_COLORS].map((color) => (
-          <label key={color ?? 'none'} className="choice color-chip">
+          <label key={color ?? 'none'} className="chip">
             <input type="radio" name={name} checked={value === color} onChange={() => onChange(color)} />
-            <span aria-hidden="true">
-              <span className="swatch" style={color ? { background: `var(--habit-${color})` } : undefined} />
-              {t(color ? `habits.color.${color}` : 'habits.color.none')}
-            </span>
-            <span className="sr-only">{t(color ? `habits.color.${color}` : 'habits.color.none')}</span>
+            <span className="yarn-swatch" style={colorStyle(color)} />
+            <span>{t(color ? `habits.color.${color}` : 'habits.color.none')}</span>
           </label>
         ))}
       </div>
