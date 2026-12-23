@@ -4,7 +4,9 @@ pomale shares its design language with [fahrma](https://github.com/percuro/fahrm
 
 The apps follow the ergonomic rules of iOS and Android (target sizes, navigation at the bottom, safe areas) but imitate neither system's look.
 
-Since design language `v8` (pomale 1.4.0) all apps of the household share one look, `styles/glass.css`: warm panes with an edge of light, a floating navigation bar, tiles with one instrument each, rows in groups, sheets that can be pulled down, and movement that answers a finger. Every app keeps its colour world, its headings and its signature. It comes in light and dark: the device decides, or the choice under *Account → Appearance*, which is kept in this browser only (`lib/appearance.ts`).
+Since design language `v8` (pomale 1.4.0) all apps of the household share one look, `styles/glass.css`: warm panes with an edge of light, a floating navigation bar, tiles with one instrument each, rows in groups, sheets that can be pulled down, and movement that answers a finger. Every app keeps its colour world, its shapes, its headings and its signature. It comes in light and dark: the device decides, or the choice under *Account → Appearance*, which is kept in this browser only (`lib/appearance.ts`).
+
+Design language `v9` (pomale 1.5.0) adds one pattern for settings, see [Settings](#settings), and lets each app set the corners of the shared panes, which is what made room for pomale's new character.
 
 ## Principles
 
@@ -27,7 +29,7 @@ Since design language `v8` (pomale 1.4.0) all apps of the household share one lo
 | App frame | Top bar with the name and the account, opaque up to the edges (browsers take the colour of their own bars from it). Navigation with three to five places, each an icon and a short word, the active one with a pill; at the bottom it floats as a bar of glass. Safe areas on every side |
 | Icons | One set (`components/Icons.tsx`): 24 px grid, 2 px stroke, round ends, colour from the text. No Unicode characters as icons |
 | Contrast | Text 4.5 : 1, edges of controls and the focus ring 3 : 1, in the light and the dark scheme |
-| Motion | An answer to a finger, never needed to understand anything: what is tapped gives way, a check is drawn, rings and bars run to their new value. Everything a gesture does, a button does too. Behind `prefers-reduced-motion` |
+| Motion | An answer to a finger, never needed to understand anything: what is tapped gives way, a check is drawn, fills run to their new value. Everything a gesture does, a button does too. Behind `prefers-reduced-motion` |
 
 ### Colour roles
 
@@ -40,7 +42,7 @@ Every colour in the interface is a role. Both apps define the same roles in thei
 - Light: `--lit-1` / `--lit-2` / `--on-lit` (what is lit: primary button, chosen chip, a done ring), `--mark-1` / `--mark-2` (lines and fills of instruments; `--mark-2` is today), `--glass-1` / `--glass-2` (the two ends of a pane), `--sun` (the light in the corner of a tile)
 - The featured card: `--feature-*` (at most one per view)
 - Meaning: `--plus`, `--minus`, `--danger` / `--on-danger`, `--danger-text` / `--danger-bg`, `--warn-*`, `--info-*`, `--ok-*`
-- Other: `--focus`, `--shadow`, the radii `--radius-s/m/l`, `--radius-button`, `--radius-field`, `--radius-pill`, and `--font-display`
+- Other: `--focus`, `--shadow`, the radii `--radius-s/m/l`, `--radius-button`, `--radius-field`, `--radius-pill`, and `--font-display`. The corners of the shared panes (`--round-tile`, `--round-group`, `--round-bar`, `--round-sheet`, `--round-option`) have defaults in glass.css; a theme may set its own
 
 `styles/tokens.test.ts` checks the pairs of these roles against the contrast minimum in both schemes, and that the theme defines exactly this set; `styles/glass.test.ts` checks text and marks on the surfaces glass.css makes out of them.
 
@@ -48,27 +50,42 @@ Every colour in the interface is a role. Both apps define the same roles in thei
 
 App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `.primary`, `.quiet`, `.danger`, `.small`, `.icon`), `.icon-button`, `.link-button`, field (`.field`, `.hint`, `.error`), `.chips` / `.chip`, `.stepper`, `.card` (and `.card.feature`), `.list` / `.row`, `.badge`, `.stats` / `.stat`, `.notice`, `.dialog` (a sheet from the bottom on a phone), `.toast`, `.banner`, tables. From glass.css: `.tiles` / `.tile`, `.fig`, `.sub`, `.bars`, `.field-of-days`, `.group` with `.row`, `.sheet` (`hooks/useSheet.ts`).
 
-## The character of pomale: morning paper
+### Settings
+
+*Habits*, *Account* and *Administration* are built the same way, in every app of the household:
+
+1. Settings are **rows in groups**: what it is on the left, how it stands now on the right. Nobody has to open something to read a value.
+2. A row opens a **sheet** (`hooks/useOpenSheet.ts`, `?open=<name>` in the address), and the sheet holds what belongs to this one thing. The back button closes it.
+3. What can be answered with one tap (light or dark, the language) is chosen in place.
+4. One primary button per sheet, at its end; nothing is saved while someone is still typing.
+5. **Deleting and revoking** is found in the sheet of the thing, never in the list, and names what is lost.
+6. What needs a fresh confirmation of who you are asks for it in the same sheet.
+7. A row that needs attention says so in words, not only in a colour.
+8. On a wide window the groups stand in two columns; in the tab order they stay one list.
+
+## The character of pomale: woven cloth
 
 | | |
 |---|---|
-| Colour world | Moss green on a warm, slightly green paper |
-| Frame | A light top bar in the colour of the paper, the name in moss green |
-| Primary button | Moss green |
-| Highlight | A soft green: today's column |
-| Light | Morning light: a yellow-green sun at the top of the page and in the corner of a tile |
-| Shape | Soft: radii 10 / 16 / 22 px, buttons are capsules |
-| Headings | The rounded system face on Apple devices (`ui-rounded`), the system face elsewhere |
-| Signature | The ring: empty when open, partly filled with the amount inside, lit with a check and a soft glow when done. Small for a day of a habit (`components/days/StateIcon.tsx`, `.ring`), large for a whole day, a week or a period (`ProgressRing.tsx`, `.progress-ring`) |
-| App icon | Light, a ring that is nearly closed with a check |
+| Idea | A habit is a thread, a day done is a piece of cloth. What was missed leaves the threads bare: nothing tears and nothing has to be caught up |
+| Colour world | Undyed wool, madder red for the brand and for links, walnut ink for text and the primary button. In the dark the same dyes on dark wool |
+| Frame | A light top bar in the colour of the wool, the name in madder |
+| Primary button | Walnut ink, so that it cannot be mistaken for "Delete" |
+| Highlight | A frame around today, not a coloured column |
+| Shape | Cut, not moulded: corners of 2 to 4 px, hairlines instead of tiles |
+| Headings | Instrument Sans in a normal weight and large; the first line of *Today* and *Week* is a sentence |
+| Signature | The weave: open days are threads, a done day is cloth, an amount fills its patch from below. Drawn by `components/days/Weave.tsx`, decided by `lib/weave.ts` |
+| App icon | Light, a piece of cloth whose threads are still open on the right |
 
-The state of a day is always written or named as well: the ring is decoration for the eye, the word is the information. Habit colours are a small mark next to the name and the colour of the habit's own bars, and never the only hint.
+**One weave per habit.** Each habit has its colour and one of five weaves (plain, twill, dots, stripes, herringbone), given by its number and never changed. Two habits of a similar colour stay apart without colour vision, and today, week, history and the settings show the same cloth.
 
-**The views.** *Today* starts with the ring of the day and one sentence, then the habits as rows that are done with a tap anywhere on them; a second tap changes nothing, taking back has its own button. *Week* starts with the sum of the quotas below it and with how many were done on each day; its sentence says what the numbers say and no more (`lib/week-figures.ts`). *History* starts with the figures of the last 4, 12, 26 and 52 weeks. There are no streaks: every week counts on its own.
+**The word is the information.** The state of a day is always written or named as well: done, partly done, open, paused, not planned. Days that are not planned have no threads, a pause is a single thread with a knot, days to come are pale.
+
+**The views.** *Today* starts with one sentence and the cloth of the week, then the habits as rows that are done with a tap anywhere on them; a second tap changes nothing, taking back has its own button. *Week* starts with one sentence that says what the grid says and no more (`lib/week-figures.ts`); the grid is a table whose neighbouring done days grow together. *History* lays the last weeks of all habits below each other, one of them chosen; below it stand its figures, its days, a month calendar with notes and every week as a table. There are no streaks: every week counts on its own.
 
 **Rows never move.** Checking off changes no height: the line under the name keeps room for the longest word it can turn into, the undo button for itself.
 
-fahrma is the opposite on purpose: a dark top bar, ink blue and headlight amber, firmer corners and large figures as its signature. The two app icons differ in lightness, not only in hue, so they can be told apart without colour vision.
+fahrma is the opposite on purpose: a dark top bar, ink blue and headlight amber, rounder panes and large figures as its signature. The two app icons differ in lightness, not only in hue, so they can be told apart without colour vision.
 
 ## Files
 
@@ -85,12 +102,16 @@ frontend/src/lib/appearance.ts       light or dark on this device      shared
 frontend/src/components/AppearanceChoice.tsx   its choice            shared
 frontend/src/lib/touch.ts            light under the finger, sparks    shared
 frontend/src/hooks/useSheet.ts       the sheet that can be pulled down shared
+frontend/src/hooks/useOpenSheet.ts   which sheet is open, in the address shared
+frontend/src/components/SettingRow.tsx, Options.tsx, CopyField.tsx   settings   shared
 frontend/src/assets/fonts/           Instrument Sans and its licence   shared
 frontend/src/components/Icons.tsx    the icon set                     shared
 frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of pomale
-frontend/src/styles/app.css          what only pomale has: ring, today, week, history
+frontend/src/lib/weave.ts            which patch a day, a week or a year gets
+frontend/src/components/days/Weave.tsx   draws the patches
+frontend/src/styles/app.css          what only pomale has: cloth, today, week, history, sorting
 frontend/src/app/icon.svg, badge.svg app icon and notification badge; `node scripts/icons.mjs` writes public/
 ```
 

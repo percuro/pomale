@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/). From 1.0 on, what the [stability promise](docs/api.md#stability) covers only changes incompatibly in a new major version; before 1.0 a minor version could contain breaking changes, which are listed under "Upgrade notes".
 
+## 1.5.0 – woven cloth
+
+- **A character of its own:** pomale no longer looks like its siblings in green. A habit is a thread, a day done is a piece of cloth: undyed wool, madder red, walnut ink, cut corners. What was missed leaves the threads bare. There are still no streaks. See [Design language](docs/design-language.md#the-character-of-pomale-woven-cloth). The app icon and the badge of the notifications are new as well; on an iPhone the icon on the home screen only changes when the app is added again.
+- **One weave per habit:** besides its colour, every habit has one of five weaves, the same in every view. Habits of a similar colour stay apart without colour vision.
+- **Today** starts with one sentence and the cloth of the week. Checking off, undoing, amounts and notes are where they were.
+- **Week** says in one sentence what stayed open. In the grid, done days that lie next to each other grow together; today has a frame. On a phone every habit has its name above its week.
+- **History** shows the last weeks of all habits below each other. Choose one for its figures, its days, its month with the notes, and every week as a table.
+- **Habits** is a list again: a row per habit with its plan, everything else in a sheet: editing, reminders, the shortcut for the iPhone, archiving. Groups, pauses and the archive have rows of their own. Sorting is a mode with handles and arrow buttons.
+- **Account and administration** are rows in groups that show how things stand; a row opens a sheet with what belongs to it. Deleting and revoking is found there and no longer in the lists. All functions are the same as before.
+- Design language v9.
+- The API is unchanged. No migration.
+
 ## 1.4.0 – the light of the hour
 
 - **A new look, in light and dark:** panes with an edge of light, a floating navigation bar, movement that answers a finger. It is shared with the other apps of the household (design language v8); pomale keeps its moss green on warm paper, its rounded headings and the ring. See [Design language](docs/design-language.md).
