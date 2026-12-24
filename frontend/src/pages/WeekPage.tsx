@@ -2,14 +2,14 @@ import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom';
 import { AmountDialog } from '../components/days/AmountDialog';
 import { addDays, weekStart } from '../lib/dates';
-import { byGroup } from '../lib/habit-style';
+import { byGroup, colorStyle } from '../lib/habit-style';
 import { Legend } from '../components/days/Legend';
-import { Weave } from '../components/days/Weave';
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../components/Icons';
+import { Pebble } from '../components/days/Pebble';
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 import { useErrorText, useI18n } from '../i18n/context';
 import type { Translate } from '../i18n/core';
 import type { Day, HabitDays } from '../lib/types';
-import { dayPatch } from '../lib/weave';
+import { dayPebble } from '../lib/pebbles';
 import { weekFigures, type WeekFigures } from '../lib/week-figures';
 import { setDay, useDays } from '../hooks/useDays';
 import { useSession } from '../hooks/useSession';
@@ -24,6 +24,7 @@ export function WeekPage() {
   const days = useDays(start, end);
   const [active, setActive] = useState<[number, number]>([0, 0]);
   const gridRef = useRef<HTMLDivElement>(null);
+  const previousRef = useRef<HTMLButtonElement>(null);
 
   const [amountFor, setAmountFor] = useState<{ habit: HabitDays; day: Day } | null>(null);
 
@@ -88,24 +89,31 @@ export function WeekPage() {
 
   return (
     <>
-      <div className="page-head week-head-bar">
+      <div className="page-head stands week-head">
         <div>
-          <h1>{t('week.title')}</h1>
           <p className="subtle">{format.dateRange(start, end)}</p>
-          {habits.length > 0 && <p className="says">{sentence(figures, start === currentWeek, t)}</p>}
+          {/* How the week stands is the headline, as on Today */}
+          <h1 data-page={t('week.title')}>
+            {figures.due > 0 ? <><span className="sr-only">{t('week.title')}: </span>{t('week.quota', { done: figures.done, due: figures.due })}</> : t('week.title')}
+          </h1>
         </div>
         <div className="week-nav" role="group" aria-label={t('week.choose')}>
-          <button type="button" className="button icon" aria-label={t('week.previous')} title={t('week.previous')} onClick={() => setStart(addDays(start, -7))}>
+          <button type="button" ref={previousRef} className="button icon" aria-label={t('week.previous')} title={t('week.previous')} onClick={() => setStart(addDays(start, -7))}>
             <ChevronLeftIcon />
           </button>
-          <button
-            type="button"
-            className="button"
-            disabled={start === currentWeek}
-            onClick={() => setStart(currentWeek)}
-          >
-            {t('week.current')}
-          </button>
+          {start !== currentWeek && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setStart(currentWeek);
+                // This button is gone then
+                previousRef.current?.focus();
+              }}
+            >
+              {t('week.current')}
+            </button>
+          )}
           <button
             type="button"
             className="button icon"
@@ -117,6 +125,7 @@ export function WeekPage() {
             <ChevronRightIcon />
           </button>
         </div>
+        {habits.length > 0 && <p className="says">{sentence(figures, start === currentWeek, t)}</p>}
       </div>
 
       {days.data?.offline && (
@@ -148,8 +157,8 @@ export function WeekPage() {
                 className={date === today ? 'week-day is-today' : 'week-day'}
                 aria-label={format.longDate(date)}
               >
-                {format.weekdayShort(i)}
-                <small>{format.shortDate(date)}</small>
+                <small>{format.weekdayShort(i)}</small>
+                {Number(date.slice(8))}
               </span>
             ))}
             <span role="columnheader" className="quota">{t('week.quotaHead')}</span>
@@ -166,13 +175,11 @@ export function WeekPage() {
               {section.items.map((habit) => {
                 const r = habits.indexOf(habit);
                 return (
-                  <div role="row" className="week-row" key={habit.id}>
+                  <div role="row" className="week-row" key={habit.id} style={colorStyle(habit.color)}>
                     <span role="rowheader" className="week-name">
                       {habit.name}
                       {habit.archived && <small> {t('week.archived')}</small>}
                     </span>
-                    {/* One ribbon behind the seven days; a new week is another cloth, not one that grows */}
-                    <Weave key={start} habitId={habit.id} color={habit.color} rows={[habit.days.map((day) => dayPatch(day, day.goal_type, day.target))]} />
                     {habit.days.map((day, c) => (
                       <span role="gridcell" key={day.date} className={day.date === today ? 'is-today' : undefined} style={{ '--day': c } as CSSProperties}>
                         <button
@@ -192,8 +199,7 @@ export function WeekPage() {
                           onFocus={() => setActive([r, c])}
                           onClick={() => toggle(habit, day)}
                         >
-                          {day.state === 'extra_done' && <span className="tag"><PlusIcon /></span>}
-                          {day.state === 'partial' && <span className="tag">{day.value}</span>}
+                          <Pebble pebble={dayPebble(day, day.target)} seed={habit.id + c} rises={day.goal_type === 'quantity'} />
                         </button>
                       </span>
                     ))}
@@ -211,7 +217,7 @@ export function WeekPage() {
               return (
                 <span role="gridcell" key={date} className={date === today ? 'week-day is-today' : 'week-day'}>
                   <span className="sr-only">{ahead ? t('week.dayAhead', { day: format.weekdayLong(i) }) : t('week.dayCount', { day: format.weekdayLong(i), count })}</span>
-                  <span aria-hidden="true">{ahead ? '' : count}</span>
+                  <span className={ahead ? 'ahead' : undefined} aria-hidden="true">{ahead ? '–' : count}</span>
                 </span>
               );
             })}
@@ -219,13 +225,18 @@ export function WeekPage() {
               <span className="sr-only">{t('week.total')}: </span>{t('week.quota', { done: figures.done, due: figures.due })}
             </span>
           </div>
-          {now >= 0 && <span className="now-frame" style={{ '--now': now } as CSSProperties} aria-hidden="true" />}
+          {now >= 0 && <span className="now-ground" style={{ '--now': now } as CSSProperties} aria-hidden="true" />}
         </div>
       )}
-      {habits.length > 0 && <Legend />}
-      <p id="week-help" className="subtle help">
-        {t('week.help')}
-      </p>
+      {habits.length > 0 && (
+        <>
+          <Legend present={new Set(habits.flatMap((habit) => habit.days.map((day) => day.state)))} />
+          <details className="how">
+            <summary>{t('week.how')}</summary>
+            <p id="week-help" className="subtle small">{t('week.help')}</p>
+          </details>
+        </>
+      )}
       {amountFor && (
         <AmountDialog
           habitName={amountFor.habit.name}

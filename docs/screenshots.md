@@ -4,13 +4,13 @@ All pictures show the sample data of the [demo](https://demo.pomale.percuro.at) 
 
 ## Desktop
 
-![Today: what is still open as a sentence, the week as a cloth with one thread per habit, and one row per habit with its state](screenshots/today-desktop.png)
+![Today: how many are still open, the week as seven pebbles, and one row per habit with its pebble](screenshots/today-desktop.png)
 
-![Week: one woven band per habit across the seven days, with amounts and the quota of each habit](screenshots/week-desktop.png)
+![Week: a pebble per habit and day, with amounts and the quota of each habit](screenshots/week-desktop.png)
 
 ![Week in dark mode](screenshots/week-desktop-dark.png)
 
-![History: every habit as a band over twelve weeks, higher where more was done, and the days of the chosen one below](screenshots/history-desktop.png)
+![History: every habit as a row of bars, one per week and higher where more was done, and the days of the chosen one as pebbles below](screenshots/history-desktop.png)
 
 ![Habits: the active habits with their plans, and next to them groups and pauses](screenshots/habits-desktop.png)
 

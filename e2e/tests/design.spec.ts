@@ -53,6 +53,8 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
 test('the window title follows the page, the navigation follows the width', async ({ page }) => {
   await open(page, '/week');
   await expect(page).toHaveTitle('Woche · pomale');
+  await open(page, '/today');
+  await expect(page).toHaveTitle('Heute · pomale');
 
   const navigation = page.getByRole('navigation', { name: 'Ansichten' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);

@@ -25,7 +25,7 @@ async function lastWeek(account: Account): Promise<string> {
 
 const heights = (page: Page) => page.locator('li.today-row').evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
 
-test('the cloth of the day counts along, and no row changes its height', async ({ browser, baseURL, request }) => {
+test('the pebble of the day fills, and no row changes its height', async ({ browser, baseURL, request }) => {
   const account = await newAccount(browser, request, baseURL!);
   const { page } = account;
   await createHabit(account.context.request, 'Lesen', { cue: 'nach dem Abendessen' });
@@ -33,27 +33,61 @@ test('the cloth of the day counts along, and no row changes its height', async (
   await createHabit(account.context.request, 'Laufen', { goal_type: 'weekly_count', target: 1 });
   await page.goto('/today');
   const head = page.getByRole('heading', { level: 1 });
-  // The week so far as cloth: one woven patch per habit begun today (a picture, so no role to ask for)
-  const woven = page.getByRole('link', { name: 'Diese Woche ansehen' }).locator('rect[data-patch]');
-  await expect(head).toContainText('3 Gewohnheiten stehen an');
-  await expect(woven).toHaveCount(0);
+  // The week as seven pebbles, today's over all habits (a picture, so no role to ask for)
+  const week = page.getByRole('link', { name: 'Diese Woche ansehen' });
+  await expect(week.locator('.pebble')).toHaveCount(7);
+  const pebble = week.locator('.now .pebble');
+  const level = () => pebble.evaluate((element) => Number(getComputedStyle(element).getPropertyValue('--level')));
+  await expect(head).toContainText('Noch 3 offen');
+  await expect(pebble).toHaveClass(/is-open/);
   const before = await heights(page);
 
   await todayRow(page, 'Lesen').getByRole('button', { name: /^Lesen/ }).first().click();
   await expect(head).toContainText('Noch 2 offen');
-  await expect(woven).toHaveCount(1);
+  await expect(pebble).toHaveClass(/is-part/);
+  const third = await level();
   await todayRow(page, 'Wasser').getByRole('button', { name: 'Wasser: eins mehr' }).click();
-  await expect(head).toContainText(/Noch 2 offen, 1\sdavon angefangen/);
-  await expect(woven).toHaveCount(2);
+  // Begun is not done: the number stays, the pebble rises
+  await expect(todayRow(page, 'Wasser')).toContainText('1 von 2 Gläser');
+  await expect.poll(level).toBeGreaterThan(third);
+  await expect(head).toContainText('Noch 2 offen');
   await todayRow(page, 'Wasser').getByRole('button', { name: 'Wasser: eins mehr' }).click();
   await todayRow(page, 'Laufen').getByRole('button', { name: /^Laufen/ }).first().click();
-  await expect(head).toContainText('Alle 3 für heute erledigt');
-  await expect(woven).toHaveCount(3);
+  await expect(head).toContainText('Alles erledigt');
+  await expect(pebble).toHaveClass(/is-done/);
   expect(await heights(page)).toEqual(before);
 
   // A second tap on a done row takes nothing back
   await todayRow(page, 'Lesen').getByRole('button', { name: /^Lesen/ }).first().click();
   await expect(todayRow(page, 'Lesen')).toContainText('Erledigt');
+  await account.context.close();
+});
+
+test('the pebbles of a week keep apart in every width, and forced colours keep done apart from open', async ({ browser, baseURL, request }) => {
+  const account = await newAccount(browser, request, baseURL!);
+  const { page } = account;
+  await lastWeek(account);
+  await page.goto('/week');
+  await page.getByRole('button', { name: 'Vorwoche' }).click();
+  const row = page.getByRole('row', { name: /^Lesen/ });
+  await expect(row).toContainText('5 von 7');
+  // Between the phone and the table with names there is a window where both are tight
+  for (const width of [320, 390, 599, 601, 699, 700, 760, 1000]) {
+    await page.setViewportSize({ width, height: 800 });
+    const gaps = await row.locator('.pebble').evaluateAll((all) => all.slice(1).map((next, i) => next.getBoundingClientRect().left - all[i].getBoundingClientRect().right));
+    expect(gaps).toHaveLength(6);
+    expect(Math.min(...gaps), `${width} px`).toBeGreaterThan(2);
+  }
+  await page.emulateMedia({ forcedColors: 'active' });
+  // The stone and the ground it lies on are the two colours of the theme: a done day is a full one
+  const [done, open] = await Promise.all([0, 6].map((day) => row.locator('.pebble').nth(day).evaluate((element) => {
+    const stone = element.querySelector('.stone')!;
+    const laid = getComputedStyle(stone, '::before');
+    return { laid: laid.opacity, full: laid.backgroundColor, ground: getComputedStyle(stone).backgroundColor };
+  })));
+  expect(done.laid).toBe('1');
+  expect(open.laid).toBe('0');
+  expect(done.full).not.toBe(done.ground);
   await account.context.close();
 });
 
@@ -104,7 +138,7 @@ test('the history starts with its figures', async ({ browser, baseURL, request }
 });
 
 test('light or dark is a choice of this device', async ({ page }) => {
-  const dark = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#1d1513');
+  const dark = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() === '#131610');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/account');
   const choice = await openRow(page, 'Darstellung');

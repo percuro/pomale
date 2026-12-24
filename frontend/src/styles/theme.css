@@ -1,134 +1,133 @@
 /*
- * pomale, "Webstück": madder, walnut ink and undyed wool. A habit is a thread, a day that is done
- * is woven in. Lines instead of light and shade, corners as cut from the loom. The primary button
- * is walnut ink, not madder: madder beside the crimson of deleting would say the wrong thing.
+ * pomale, "Kiesel": moss green on a light, slightly green ground, soft pale panes, round corners and
+ * capsule buttons. Every day is a pebble in the colour of its habit (styles/app.css).
  * Role names are shared by all apps; see docs/design-language.md. Every pair is checked by
  * styles/tokens.test.ts.
  */
 :root {
-  --bg: #f5eae5;
-  --surface: #fffbf9;
-  --surface-2: #ecdcd4;
-  --text: #2a1f1c;
-  --muted: #6b554e;
-  --border: #d9c4bb;
-  --border-strong: #8f766d;
+  --bg: #f2f4ea;
+  --surface: #fcfdf7;
+  --surface-2: #e6ead9;
+  --text: #20251c;
+  --muted: #5a6351;
+  --border: #d9dfca;
+  --border-strong: #7f8672;
 
-  --accent: #963325;
-  --accent-fill: #3b2a25;
+  --accent: #33682f;
+  --accent-fill: #33682f;
   --on-accent-fill: #ffffff;
-  --accent-soft: #f3d9d0;
-  --on-accent-soft: #6e2218;
-  --highlight: #f3d9d0;
-  --on-highlight: #6e2218;
+  --accent-soft: #e3efd9;
+  --on-accent-soft: #1f4a1c;
+  --highlight: #e3efd9;
+  --on-highlight: #1f4a1c;
 
-  --chrome: #f5eae5;
-  --on-chrome: #2a1f1c;
-  --chrome-muted: #6b554e;
-  --chrome-brand: #963325;
-  --chrome-border: #d9c4bb;
+  --chrome: #f2f4ea;
+  --on-chrome: #20251c;
+  --chrome-muted: #5a6351;
+  --chrome-brand: #33682f;
+  --chrome-border: #d9dfca;
   --chrome-focus: #1b5fd1;
 
-  --feature-bg: #f3d9d0;
-  --feature-text: #4d1a12;
-  --feature-muted: #74443a;
-  --feature-border: #e2bfb3;
-  --feature-accent: #6e2218;
-  --feature-fill: #3b2a25;
+  --feature-bg: #e3efd9;
+  --feature-text: #1f4a1c;
+  --feature-muted: #3f5a3a;
+  --feature-border: #e3efd9;
+  --feature-accent: #1f4a1c;
+  --feature-fill: #33682f;
   --on-feature-fill: #ffffff;
-  --feature-danger: #8c0f35;
+  --feature-danger: #8f2413;
   --feature-focus: #1b5fd1;
 
-  --lit-1: #3b2a25;
-  --lit-2: #3b2a25;
+  --lit-1: #43803c;
+  --lit-2: #2c5f2b;
   --on-lit: #ffffff;
-  --mark-1: #963325;
-  --mark-2: #96690a;
-  --glass-1: #fffbf9;
-  --glass-2: #fffbf9;
-  --sun: #f0dcd3;
+  --mark-1: #33682f;
+  --mark-2: #5b7413;
+  --glass-1: #fefffb;
+  --glass-2: #fbfcf5;
+  --sun: #cfe08a;
 
-  --plus: #4f6a2b;
-  --minus: #a51440;
-  --danger: #a51440;
+  --plus: #33682f;
+  --minus: #a8321f;
+  --danger: #a8321f;
   --on-danger: #ffffff;
-  --danger-text: #9c123c;
-  --danger-bg: #fbe3e8;
-  --warn-bg: #faecc8;
+  --danger-text: #9c2a18;
+  --danger-bg: #fbe6e0;
+  --warn-bg: #faefd0;
   --warn-text: #654700;
-  --info-bg: #e1e8f4;
-  --info-text: #29497a;
-  --ok-bg: #e3ebd3;
-  --ok-text: #38501a;
+  --info-bg: #e0eaf6;
+  --info-text: #27507f;
+  --ok-bg: #e3efd9;
+  --ok-text: #1f4a1c;
 
   --focus: #1b5fd1;
-  --shadow: 0 0.5rem 1.5rem rgb(42 31 28 / 0.18);
+  --shadow: 0 0.5rem 1.5rem rgb(32 37 28 / 0.18);
 
-  --radius-s: 0.125rem;
-  --radius-m: 0.1875rem;
-  --radius-l: 0.25rem;
-  --radius-button: 0.1875rem;
-  --radius-field: 0.1875rem;
-  --radius-pill: 0.1875rem;
+  --radius-s: 0.625rem;
+  --radius-m: 1rem;
+  --radius-l: 1.375rem;
+  --radius-button: 999px;
+  --radius-field: 0.875rem;
+  --radius-pill: 999px;
   --font-display: var(--font-ui);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1d1513;
-    --surface: #281d1a;
-    --surface-2: #382a25;
-    --text: #f4e8e2;
-    --muted: #bfa9a0;
-    --border: #46352f;
-    --border-strong: #93796f;
+    --bg: #131610;
+    --surface: #1c2017;
+    --surface-2: #272c1f;
+    --text: #eaeee1;
+    --muted: #a6ad99;
+    --border: #3a4030;
+    --border-strong: #7a826b;
 
-    --accent: #f09a84;
-    --accent-fill: #f0e0d8;
-    --on-accent-fill: #2a1f1c;
-    --accent-soft: #4a2a22;
-    --on-accent-soft: #fbcfc2;
-    --highlight: #4a2a22;
-    --on-highlight: #fbcfc2;
+    --accent: #a2d490;
+    --accent-fill: #a2d490;
+    --on-accent-fill: #10200c;
+    --accent-soft: #26361f;
+    --on-accent-soft: #c4e6b6;
+    --highlight: #2c4426;
+    --on-highlight: #c4e6b6;
 
-    --chrome: #1d1513;
-    --on-chrome: #f4e8e2;
-    --chrome-muted: #bfa9a0;
-    --chrome-brand: #f09a84;
-    --chrome-border: #46352f;
+    --chrome: #131610;
+    --on-chrome: #eaeee1;
+    --chrome-muted: #a6ad99;
+    --chrome-brand: #a2d490;
+    --chrome-border: #3a4030;
     --chrome-focus: #8cb6ff;
 
-    --feature-bg: #4a2a22;
-    --feature-text: #fbe3db;
-    --feature-muted: #dcb3a7;
-    --feature-border: #6a4035;
-    --feature-accent: #fbcfc2;
-    --feature-fill: #f0e0d8;
-    --on-feature-fill: #2a1f1c;
-    --feature-danger: #ffb0c3;
+    --feature-bg: #26361f;
+    --feature-text: #d5efca;
+    --feature-muted: #a9c79d;
+    --feature-border: #26361f;
+    --feature-accent: #c4e6b6;
+    --feature-fill: #a2d490;
+    --on-feature-fill: #10200c;
+    --feature-danger: #ffb4a6;
     --feature-focus: #8cb6ff;
 
-    --lit-1: #f0e0d8;
-    --lit-2: #f0e0d8;
-    --on-lit: #2a1f1c;
-    --mark-1: #f09a84;
-    --mark-2: #e3bc5c;
-    --glass-1: #281d1a;
-    --glass-2: #281d1a;
-    --sun: #3a2a25;
+    --lit-1: #c3e59a;
+    --lit-2: #86c877;
+    --on-lit: #10200c;
+    --mark-1: #a6d992;
+    --mark-2: #d3dd7c;
+    --glass-1: #20251a;
+    --glass-2: #171b13;
+    --sun: #cfe08a;
 
-    --plus: #aac07a;
-    --minus: #ff8fab;
-    --danger: #ff8fab;
-    --on-danger: #33050f;
-    --danger-text: #ff9db5;
-    --danger-bg: #421a26;
-    --warn-bg: #3d2f12;
+    --plus: #a2d490;
+    --minus: #ff9a85;
+    --danger: #ff9a85;
+    --on-danger: #2a0b06;
+    --danger-text: #ffa593;
+    --danger-bg: #3b1c1a;
+    --warn-bg: #3a3016;
     --warn-text: #f4d58a;
-    --info-bg: #222d42;
-    --info-text: #b7ccef;
-    --ok-bg: #2c3519;
-    --ok-text: #c5da9c;
+    --info-bg: #1f2e44;
+    --info-text: #b4cdf0;
+    --ok-bg: #26361f;
+    --ok-text: #b9e2aa;
 
     --focus: #8cb6ff;
     --shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);

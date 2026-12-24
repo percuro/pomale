@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { NoteDialog } from '../components/days/NoteDialog';
 import { addDays, dayEndTime, weekStart } from '../lib/dates';
 import { byGroup, colorStyle } from '../lib/habit-style';
-import { StateIcon } from '../components/days/StateIcon';
-import { WeekCloth } from '../components/days/WeekCloth';
+import { dayPebble } from '../lib/pebbles';
+import { Pebble } from '../components/days/Pebble';
+import { WeekPebbles } from '../components/days/WeekPebbles';
 import { MinusIcon, PencilIcon, PlusIcon, UndoIcon } from '../components/Icons';
 import { useErrorText, useI18n } from '../i18n/context';
 import type { Translate } from '../i18n/core';
@@ -67,22 +68,20 @@ export function TodayPage() {
   );
   const showGroupNames = groups.some((group) => group.id !== null);
   const aside = (['doneThisWeek', 'unplanned', 'paused'] as const).map((section) => ({ section, items: bySection(section) }));
-  // The cloth has its rows in the order of the list beside it
-  const inOrder = [...groups.flatMap((group) => group.items), ...aside.flatMap(({ items }) => items)].map((row) => row.habit);
 
   const rowProps = { onNote: setNoteFor, showPending: slow || !online };
 
   return (
     <div className="today">
-      <div className="page-head today-head">
-        {/* The day in one sentence is the headline; "Today" stays in the name of the page and of the window */}
-        <h1>
+      <div className="page-head stands today-head">
+        <p className="subtle">{format.longDate(today)}</p>
+        {/* How the day stands is the headline; "Today" stays in the name of the page and of the window */}
+        <h1 data-page={t('today.title')}>
           {rows.length > 0 ? <><span className="sr-only">{t('today.title')}: </span>{sentence(main, t)}</> : t('today.title')}
         </h1>
-        <p className="subtle">{format.longDate(today)}</p>
         {/* After midnight it still says "yesterday's" date: say why */}
         {beforeDayEnd && <p className="subtle small">{t('today.dayRunsUntil', { time: dayEndTime(me.day_end_hour) })}</p>}
-        {inOrder.length > 0 && <WeekCloth habits={inOrder} today={today} />}
+        {rows.length > 0 && <WeekPebbles habits={rows.map((row) => row.habit)} today={today} />}
       </div>
 
       <div className="today-lists">
@@ -95,7 +94,7 @@ export function TodayPage() {
       {groups.map((group) => (
         <section key={group.id ?? 'none'} className="today-group" aria-label={group.name ?? t('today.otherGroup')}>
           {showGroupNames && <h2 className="group-title">{group.name ?? t('today.otherGroup')}</h2>}
-          <ul className="today-list">
+          <ul className="group">
             {group.items.map((row) => (
               <TodayRow key={row.habit.id} {...row} {...rowProps} />
             ))}
@@ -113,7 +112,7 @@ export function TodayPage() {
         return (
           <details className="unplanned" key={section}>
             <summary>{title}</summary>
-            <ul className="today-list">
+            <ul className="group">
               {items.map((row) => (
                 <TodayRow key={row.habit.id} {...row} {...rowProps} />
               ))}
@@ -137,14 +136,11 @@ export function TodayPage() {
   );
 }
 
-/** The day in one sentence: what is still open, and how much of that is begun. */
+/** The day in a few words; what is begun is seen in its pebble. */
 function sentence(rows: Row[], t: Translate): string {
-  const open = rows.filter((row) => !row.day.done);
-  const started = open.filter((row) => row.day.state === 'partial').length;
+  const open = rows.filter((row) => !row.day.done).length;
   if (rows.length === 0) return t('today.nothingDue');
-  if (open.length === 0) return t('today.allDone', { count: rows.length });
-  if (started > 0) return t('today.leftStarted', { count: open.length, started });
-  return open.length === rows.length ? t('today.allOpen', { count: rows.length }) : t('today.left', { count: open.length });
+  return open === 0 ? t('today.allDone') : t('today.left', { count: open });
 }
 
 /**
@@ -164,9 +160,6 @@ function TodayRow({ habit, day, onNote, showPending }: Row & { onNote: (row: Row
       ? t('today.weekProgress', { done: habit.week.done, target: habit.week.target })
       : null;
 
-  // The line keeps room for the longest word it can turn into, so a tap never changes the height of a row
-  const longest = quantity ? 'partial' : day.planned ? 'done' : 'extra_done';
-
   const change = (next: boolean | number) => {
     setDay(habit.id, day.date, typeof next === 'number' ? { value: Math.max(0, Math.min(9999, next)) } : next, day.version);
   };
@@ -177,19 +170,18 @@ function TodayRow({ habit, day, onNote, showPending }: Row & { onNote: (row: Row
   return (
     <li className={`today-row${quantity ? ' quantity' : ''} state-${day.state}`} style={colorStyle(habit.color)}>
       <button type="button" className={day.done ? 'row today-main done' : 'row today-main'} aria-pressed={day.done} onClick={finish}>
-        <StateIcon habit={habit} day={day} target={day.target} />
+        <Pebble pebble={dayPebble(day, day.target)} seed={habit.id} rises={quantity} />
         <span className="main">
-          <span className="title today-name">{habit.name}</span>
+          <span className="title">{habit.name}</span>
           {habit.cue && <span className="meta">{habit.cue}</span>}
-          <span className="meta">
-            {amount && <><span className="today-amount">{amount}</span> · </>}
-            <span className="state-word" data-room={t(`state.${longest}`)}>{t(`state.${day.state}`)}</span>
-            {day.conflict ? (
-              <span className="pending"> · {t('today.conflict')}</span>
-            ) : (
-              day.pending && showPending && <span className="pending"> · {t('today.pending')}</span>
-            )}
-          </span>
+          {amount && <span className="meta">{amount}</span>}
+          {/* The pebble shows it, this says it */}
+          <span className="sr-only">{t(`state.${day.state}`)}</span>
+          {day.conflict ? (
+            <span className="meta pending">{t('today.conflict')}</span>
+          ) : (
+            day.pending && showPending && <span className="meta pending">{t('today.pending')}</span>
+          )}
           {/* The name of the button contains what is visible, then says what a tap does */}
           {quantity && <span className="sr-only">{t('today.reach', { name: habit.name })}</span>}
         </span>
@@ -199,7 +191,7 @@ function TodayRow({ habit, day, onNote, showPending }: Row & { onNote: (row: Row
           <button type="button" className="button icon" aria-label={t('today.less', { name: habit.name })} disabled={value <= 0} onClick={() => change(value - 1)}>
             <MinusIcon />
           </button>
-          <span className="stepper-value" aria-live="polite">{value}</span>
+          <span className="stepper-value sr-only" aria-live="polite">{value}</span>
           <button type="button" className="button icon" aria-label={t('today.more', { name: habit.name })} onClick={() => change(value + 1)}>
             <PlusIcon />
           </button>

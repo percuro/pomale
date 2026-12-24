@@ -11,4 +11,4 @@ export function useMedia(query: string): boolean {
 }
 
 /** Room for a year of weeks side by side */
-export const YEAR_LYING = '(min-width: 52.5rem)';
+export const WIDE = '(min-width: 43.75rem)';

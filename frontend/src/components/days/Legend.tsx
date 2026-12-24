@@ -1,23 +1,27 @@
 import { useI18n } from '../../i18n/context';
+import type { PebbleKind } from '../../lib/pebbles';
 import type { DayState } from '../../lib/types';
-import type { Patch } from '../../lib/weave';
-import { Weave } from './Weave';
+import { Pebble } from './Pebble';
 
-const KEYS: { state: DayState; patch: Patch }[] = [
-  { state: 'done', patch: { share: 1, ground: 'warp' } },
-  { state: 'partial', patch: { share: 0.5, ground: 'warp' } },
-  { state: 'open', patch: { share: 0, ground: 'warp' } },
-  { state: 'paused', patch: { share: 0, ground: 'paused' } },
-  { state: 'not_planned', patch: { share: 0, ground: 'none' } },
+const KEYS: [DayState, PebbleKind, number][] = [
+  ['done', 'done', 1],
+  ['partial', 'part', 0.45],
+  ['open', 'open', 0],
+  ['future', 'ahead', 0],
+  ['not_planned', 'rest', 0],
+  ['extra_done', 'extra', 1],
+  ['paused', 'paused', 0],
 ];
+/** What does not come up every week is only explained when it does */
+const RARE: DayState[] = ['extra_done', 'paused'];
 
-/** How the cloth is read. For the eyes only: every day also says its state in words. */
-export function Legend() {
+/** How the pebbles are read. For the eyes only: every day also says its state in words. */
+export function Legend({ present }: { present: Set<DayState> }) {
   const { t } = useI18n();
   return (
-    <ul className="cloth-key" aria-hidden="true">
-      {KEYS.map(({ state, patch }) => (
-        <li key={state}><Weave habitId={0} color={null} rows={[[patch]]} />{t(`state.${state}`)}</li>
+    <ul className="pebble-key" aria-hidden="true">
+      {KEYS.filter(([state]) => !RARE.includes(state) || present.has(state)).map(([state, kind, share], index) => (
+        <li key={state}><Pebble pebble={{ kind, share }} seed={index} />{t(`state.${state}`)}</li>
       ))}
     </ul>
   );

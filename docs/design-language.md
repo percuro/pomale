@@ -6,7 +6,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 
 Since design language `v8` (pomale 1.4.0) all apps of the household share one look, `styles/glass.css`: warm panes with an edge of light, a floating navigation bar, tiles with one instrument each, rows in groups, sheets that can be pulled down, and movement that answers a finger. Every app keeps its colour world, its shapes, its headings and its signature. It comes in light and dark: the device decides, or the choice under *Account → Appearance*, which is kept in this browser only (`lib/appearance.ts`).
 
-Design language `v9` (pomale 1.5.0) adds one pattern for settings, see [Settings](#settings), and lets each app set the corners of the shared panes, which is what made room for pomale's new character.
+Design language `v9` adds one pattern for settings, see [Settings](#settings), and lets each app set the corners of the shared panes. `v10` (pomale 1.5.0) brings pomale's pebbles; only pomale's theme and icon differ from `v9`.
 
 ## Principles
 
@@ -63,29 +63,29 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 7. A row that needs attention says so in words, not only in a colour.
 8. On a wide window the groups stand in two columns; in the tab order they stay one list.
 
-## The character of pomale: woven cloth
+## The character of pomale: pebbles
 
 | | |
 |---|---|
-| Idea | A habit is a thread, a day done is a piece of cloth. What was missed leaves the threads bare: nothing tears and nothing has to be caught up |
-| Colour world | Undyed wool, madder red for the brand and for links, walnut ink for text and the primary button. In the dark the same dyes on dark wool |
-| Frame | A light top bar in the colour of the wool, the name in madder |
-| Primary button | Walnut ink, so that it cannot be mistaken for "Delete" |
-| Highlight | A frame around today, not a coloured column |
-| Shape | Cut, not moulded: corners of 2 to 4 px, hairlines instead of tiles |
-| Headings | Instrument Sans in a normal weight and large; the first line of *Today* and *Week* is a sentence |
-| Signature | The weave: open days are threads, a done day is cloth, an amount fills its patch from below. Drawn by `components/days/Weave.tsx`, decided by `lib/weave.ts` |
-| App icon | Light, a piece of cloth whose threads are still open on the right |
+| Idea | A day is a pebble. Done, it is a whole stone; begun, it fills from below; open, it is a ring. Nothing breaks and nothing has to be caught up |
+| Colour world | Moss green on a light, slightly green ground, with soft pale panes. In the dark a light green on dark moss |
+| Frame | A light top bar in the colour of the ground, the name in moss green |
+| Primary button | Moss green, a capsule |
+| Highlight | A pale green field behind today and behind the choice, no frame |
+| Shape | Round and soft: radii 10 / 16 / 22 px, buttons are capsules, bars have round ends, no patterns |
+| Headings | Instrument Sans in a normal weight and large; on *Today* and *Week* the headline is how things stand |
+| Signature | The pebble, one per day, in the colour of its habit and in four slightly different shapes, so that a row looks gathered and not printed. Drawn by `components/days/Pebble.tsx`, decided by `lib/pebbles.ts` |
+| App icon | Light, a ring that is nearly closed with a check |
 
-**One weave per habit.** Each habit has its colour and one of five weaves (plain, twill, dots, stripes, herringbone), given by its number and never changed. Two habits of a similar colour stay apart without colour vision, and today, week, history and the settings show the same cloth.
+**The shape says what the colour says.** Done is a whole stone with a check, done on a day that was not planned the same with a plus, partly done a ring filled from below, open a ring, a day to come a flat pale stone, a pause a dash, not planned a dot. The colour only says which habit it is, and the name stands next to it.
 
-**The word is the information.** The state of a day is always written or named as well: done, partly done, open, paused, not planned. Days that are not planned have no threads, a pause is a single thread with a knot, days to come are pale.
+**The word is the information.** The state of a day is always in the name of its button or its row as well. *Today* writes "Done" next to a finished habit; "Open" is only read out, the ring and the headline show it.
 
-**The views.** *Today* starts with one sentence and the cloth of the week, then the habits as rows that are done with a tap anywhere on them; a second tap changes nothing, taking back has its own button. *Week* starts with one sentence that says what the grid says and no more (`lib/week-figures.ts`); the grid is a table whose neighbouring done days grow together. *History* lays the last weeks of all habits below each other, one of them chosen; below it stand its figures, its days, a month calendar with notes and every week as a table. There are no streaks: every week counts on its own.
+**The views.** *Today* starts with how many are still open and the week as seven pebbles over all habits, today's filling along; then the habits as rows that are done with a tap anywhere on them. A second tap changes nothing, taking back has its own button. *Week* starts with the sum of the quotas below it and one sentence that says what the grid says and no more (`lib/week-figures.ts`); how the week is counted opens below the grid. *History* shows the year of all habits as bars, one bar per week, one habit chosen; below it stand its figures, its days as pebbles, a month calendar with notes and every week as a table. There are no streaks: every week counts on its own.
 
-**Rows never move.** Checking off changes no height: the line under the name keeps room for the longest word it can turn into, the undo button for itself.
+**Rows never move.** Checking off changes no height: the line under the name keeps its room, the undo button its own.
 
-fahrma is the opposite on purpose: a dark top bar, ink blue and headlight amber, rounder panes and large figures as its signature. The two app icons differ in lightness, not only in hue, so they can be told apart without colour vision.
+fahrma is the opposite on purpose: a dark top bar, ink blue and headlight amber, firmer corners and large figures as its signature. The two app icons differ in lightness, not only in hue, so they can be told apart without colour vision.
 
 ## Files
 
@@ -109,15 +109,15 @@ frontend/src/components/Icons.tsx    the icon set                     shared
 frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of pomale
-frontend/src/lib/weave.ts            which patch a day, a week or a year gets
-frontend/src/components/days/Weave.tsx   draws the patches
-frontend/src/styles/app.css          what only pomale has: cloth, today, week, history, sorting
+frontend/src/lib/pebbles.ts          which pebble a day gets, and how full it is
+frontend/src/components/days/        draws the pebbles and the bars
+frontend/src/styles/app.css          what only pomale has: pebbles, today, week, history, sorting
 frontend/src/app/icon.svg, badge.svg app icon and notification badge; `node scripts/icons.mjs` writes public/
 ```
 
 The files marked *shared* are identical in all apps of the household; `theme.css` is the theme of pomale there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
-Checks: `npm test` (contrast of the theme and of the panes), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title, the position of the navigation and the way from the account page to logging out. `e2e/tests/accessibility.spec.ts` scans dialogs and states after a click, the pages without an account and the English interface; see [Accessibility](accessibility.md). `e2e/tests/look.spec.ts` checks that the figures of the tiles match the rows, that no row changes its height, the choice of light or dark, and the sheets.
+Checks: `npm test` (contrast of the theme and of the panes), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title, the position of the navigation and the way from the account page to logging out. `e2e/tests/accessibility.spec.ts` scans dialogs and states after a click, the pages without an account and the English interface; see [Accessibility](accessibility.md). `e2e/tests/look.spec.ts` checks that headline, pebbles and figures match the rows, that no row changes its height, the choice of light or dark, and the sheets.
 
 ## Sources
 

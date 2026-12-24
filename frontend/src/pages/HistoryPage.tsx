@@ -1,22 +1,27 @@
 import { useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OnlineOnly } from '../components/common/OnlineOnly';
-import { Weave } from '../components/days/Weave';
+import { Pebble } from '../components/days/Pebble';
+import { PebbleField } from '../components/days/PebbleField';
+import { WeekBars } from '../components/days/WeekBars';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 import { useErrorText, useI18n } from '../i18n/context';
 import { useHabits } from '../hooks/useHabits';
 import { useHistory } from '../hooks/useHistory';
-import { useMedia, YEAR_LYING } from '../hooks/useMedia';
+import { useMedia, WIDE } from '../hooks/useMedia';
 import { useSession } from '../hooks/useSession';
 import { addDays, weekStart } from '../lib/dates';
+import { colorStyle } from '../lib/habit-style';
+import { dayPebble, fieldOf, monthMarks, weekShare } from '../lib/pebbles';
 import { calm } from '../lib/touch';
 import type { HistoryDay, HistoryHabit, HistoryWeek, Quota } from '../lib/types';
-import { dayPatch, monthMarks, weekPatch, yearPatches } from '../lib/weave';
 
 /** One request covers a year of weeks: quotas, the year and the calendar all come from it. */
 const WEEKS = 52;
 /** What is younger than a year is shown from its first week on, but never as a mere scrap */
 const LEAST_WEEKS = 12;
+/** As many weeks fit into a narrow window with a pebble per day; the calendar has the others */
+const NARROW_WEEKS = 16;
 const PERIODS = [4, 12, 26, 52];
 
 export function HistoryPage() {
@@ -70,37 +75,39 @@ function sinceBegun(weeks: HistoryWeek[]): number {
   return first < 0 ? 0 : weeks.length - first;
 }
 
-/** The year of every habit, a ribbon each, a week per column; a row leads to the days of its habit. */
+/** The year of every habit, a bar per week; a row leads to the days of its habit. */
 function Year({ habits, chosen, weeks }: { habits: HistoryHabit[]; chosen: number; weeks: number }) {
   const { t, format } = useI18n();
   return (
-    <section className="year" aria-labelledby="year-heading">
-      <h2 id="year-heading">{t('history.year')}</h2>
-      <p className="subtle small">{t('history.yearHint')}</p>
-      <ul className="year-rows">
-        {habits.map((habit) => {
-          const { done, due } = sum(habit.weeks);
-          return (
-            <li key={habit.id}>
-              <Link
-                to={`?habit=${habit.id}`}
-                replace
-                preventScrollReset
-                aria-current={habit.id === chosen ? 'true' : undefined}
-                onClick={showDays}
-              >
-                <span className="sr-only">
-                  {due > 0 ? t('history.yearLabel', { habit: habit.name, done, due, percent: format.percent(done / due) }) : t('history.yearLabelNone', { habit: habit.name })}
-                </span>
-                <span className="year-name" aria-hidden="true">{habit.name}{habit.archived && <small> {t('week.archived')}</small>}</span>
-                <Weave habitId={habit.id} color={habit.color} rows={[habit.weeks.slice(-weeks).map(weekPatch)]} />
-                <span className="year-share" aria-hidden="true">{due > 0 ? format.percent(done / due) : '–'}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <Months weeks={weeks} />
+    <section aria-labelledby="year-heading">
+      <h2 id="year-heading" className="group-title">{t('history.year')}</h2>
+      <div className="group year">
+        <ul className="year-rows">
+          {habits.map((habit) => {
+            const { done, due } = sum(habit.weeks);
+            return (
+              <li key={habit.id}>
+                <Link
+                  to={`?habit=${habit.id}`}
+                  replace
+                  preventScrollReset
+                  aria-current={habit.id === chosen ? 'true' : undefined}
+                  style={colorStyle(habit.color)}
+                  onClick={showDays}
+                >
+                  <span className="sr-only">
+                    {due > 0 ? t('history.yearLabel', { habit: habit.name, done, due, percent: format.percent(done / due) }) : t('history.yearLabelNone', { habit: habit.name })}
+                  </span>
+                  <span className="year-name" aria-hidden="true">{habit.name}{habit.archived && <small> {t('week.archived')}</small>}</span>
+                  <WeekBars shares={habit.weeks.slice(-weeks).map(weekShare)} />
+                  <span className="year-share" aria-hidden="true">{due > 0 ? format.percent(done / due) : '–'}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <Months weeks={weeks} />
+      </div>
     </section>
   );
 }
@@ -127,7 +134,7 @@ function HabitHistory({ habitId, from, weeks }: { habitId: number; from: string;
   const { today } = useSession();
   const { t, format } = useI18n();
   const errorText = useErrorText();
-  const lying = useMedia(YEAR_LYING);
+  const wide = useMedia(WIDE);
   const history = useHistory(from, today, habitId);
   const habit = history.data?.habits[0];
 
@@ -135,43 +142,49 @@ function HabitHistory({ habitId, from, weeks }: { habitId: number; from: string;
   if (history.isError) return <p role="alert" className="error">{errorText(history.error)}</p>;
   if (!habit) return null;
 
-  const dates = Array.from({ length: weeks * 7 }, (_, index) => addDays(from, 7 * (WEEKS - weeks) + index));
+  const shown = wide ? weeks : Math.min(weeks, NARROW_WEEKS);
+  // The last week ends with today: what comes after it is not history yet
+  const dates = Array.from({ length: shown * 7 }, (_, index) => addDays(from, 7 * (WEEKS - shown) + index)).filter((date) => date <= today);
   // A longer period says something new only when there is something in it
   const periods = PERIODS.filter((_, index) => index === 0 || PERIODS[index - 1] < sinceBegun(habit.weeks));
-  const patches = yearPatches(dates, habit.days ?? [], habit.goal_type, habit.target, !lying);
 
   return (
-    <div className="habit-history">
-      <section aria-labelledby="habit-heading">
-        <h2 id="habit-heading">{habit.name}</h2>
-        <dl className="periods">
-          {periods.map((count) => {
-            const quota = sum(habit.weeks.slice(-count));
-            return (
-              <div key={count}>
-                <dt>{t('history.lastWeeks', { count })}</dt>
-                <dd>
-                  {quota.due > 0 ? (
-                    <><b>{format.percent(quota.done / quota.due)}</b> <span>{t('history.quota', { done: quota.done, due: quota.due })}</span></>
-                  ) : (
-                    <span>{t('history.nothingDue')}</span>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      </section>
-      <section className={lying ? 'days-of-year' : 'days-of-year upright'} style={{ '--weeks': weeks } as CSSProperties} aria-labelledby="days-heading">
-        <h3 id="days-heading">{t('history.days')}</h3>
-        <p className="subtle small">{t(lying ? 'history.daysLying' : 'history.daysUpright')}</p>
-        <div className="loom" key={habit.id}>
-          <Weave habitId={habit.id} color={habit.color} rows={lying ? patches : patches.toReversed()} upright={!lying} />
+    <div className="habit-history" style={colorStyle(habit.color)}>
+      <section aria-label={habit.name}>
+        <h2 id="habit-heading" className="group-title">{t('history.daysOf', { habit: habit.name })}</h2>
+        <div className="card">
+          <dl className="periods">
+            {periods.map((count) => {
+              const quota = sum(habit.weeks.slice(-count));
+              return (
+                <div key={count}>
+                  <dt>{t('history.lastWeeks', { count })}</dt>
+                  <dd>
+                    {quota.due > 0 ? (
+                      <><b>{format.percent(quota.done / quota.due)}</b> <span>{t('history.quota', { done: quota.done, due: quota.due })}</span></>
+                    ) : (
+                      <span>{t('history.nothingDue')}</span>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          {/* How much a pebble is filled uses today's target; the calendar has the exact amounts */}
+          <div className="days-of-year" style={{ '--weeks': shown } as CSSProperties}>
+            <PebbleField pebbles={fieldOf(dates, habit.days ?? [], habit.target)} />
+            <Months weeks={shown} />
+          </div>
+          <p className="hint">{t('history.daysHint')}</p>
         </div>
-        <Months weeks={weeks} />
       </section>
-      <Calendar key={habit.id} habit={habit} from={from} />
-      <WeekTable weeks={habit.weeks.slice(-weeks)} />
+      <div className="group folds">
+        <details>
+          <summary>{t('history.calendarNotes')}</summary>
+          <Calendar key={habit.id} habit={habit} from={from} />
+        </details>
+        <WeekTable weeks={habit.weeks.slice(-weeks)} />
+      </div>
     </div>
   );
 }
@@ -181,24 +194,26 @@ function WeekTable({ weeks }: { weeks: HistoryWeek[] }) {
   return (
     <details className="week-table">
       <summary>{t('history.trendTable')}</summary>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t('history.week')}</th>
-            <th scope="col">{t('history.done')}</th>
-            <th scope="col">{t('history.due')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.toReversed().map((week) => (
-            <tr key={week.week_start}>
-              <th scope="row">{format.dateRange(week.week_start, addDays(week.week_start, 6))}</th>
-              <td>{week.done}</td>
-              <td>{week.due}</td>
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{t('history.week')}</th>
+              <th scope="col">{t('history.done')}</th>
+              <th scope="col">{t('history.due')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.toReversed().map((week) => (
+              <tr key={week.week_start}>
+                <th scope="row">{format.dateRange(week.week_start, addDays(week.week_start, 6))}</th>
+                <td>{week.done}</td>
+                <td>{week.due}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </details>
   );
 }
@@ -290,8 +305,7 @@ function Calendar({ habit, from }: { habit: HistoryHabit; from: string }) {
                         onClick={() => setChosen(day)}
                       >
                         <span className="calendar-date" aria-hidden="true">{Number(date.slice(8))}</span>
-                        {/* How much is woven uses today's target; the label of the day has the exact amount */}
-                        <Weave habitId={habit.id} color={habit.color} rows={[[dayPatch(day, habit.goal_type, habit.target)]]} />
+                        <Pebble pebble={dayPebble(day, habit.target)} seed={Number(date.slice(8))} />
                       </button>
                     </td>
                   );

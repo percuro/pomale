@@ -2,9 +2,11 @@
   <clipPath id="shape"><rect width="512" height="512" rx="112"/></clipPath>
   <g clip-path="url(#shape)">
   
-  <rect width="512" height="512" fill="#f5eae5"/>
-  <path fill="#963325" d="M102 140H416v52H102zM102 200H416v52H102zM102 260H416v52H102zM102 320H416v52H102z"/>
-  <path fill="#f5eae5" d="M102 140H162v52H102zM102 260H162v52H102zM154 200H222v52H154zM154 320H222v52H154zM214 140H282v52H214zM214 260H282v52H214zM274 200H342v52H274zM274 320H342v52H274z"/>
-  <path fill="#dc8a76" d="M102 140h52V200h-52zM102 252h52V320h-52zM162 192h52V260h-52zM162 312h52V372h-52zM222 140h52V200h-52zM222 252h52V320h-52zM282 192h52V260h-52zM282 312h52V372h-52z"/>
+  <rect width="512" height="512" fill="#f2f4ea"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="256" r="140" stroke="#cfe0c4" stroke-width="36"/>
+    <path d="M395.5 243.8A140 140 0 1 1 292.2 120.8" stroke="#33682f" stroke-width="36"/>
+    <path d="M196 262l44 44 84-98" stroke="#33682f" stroke-width="40"/>
+  </g>
 </g>
 </svg>

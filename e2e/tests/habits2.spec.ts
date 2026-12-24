@@ -137,6 +137,7 @@ test('history shows the calendar with the day of a check-off', async ({ page, re
   const choice = page.getByRole('link', { name: new RegExp(`^${name}:`) });
   await choice.click();
   await expect(choice).toHaveAttribute('aria-current', 'true');
+  await page.getByText('Kalender und Notizen').click();
   const calendar = page.getByRole('table', { name: new RegExp(name) });
   await expect(calendar).toBeVisible();
   const cell = calendar.getByRole('button', { name: /Erledigt/ }).first();

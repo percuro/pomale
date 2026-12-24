@@ -14,7 +14,7 @@ export function ColorPicker({ value, onChange }: { value: HabitColor | null; onC
         {[null, ...HABIT_COLORS].map((color) => (
           <label key={color ?? 'none'} className="chip">
             <input type="radio" name={name} checked={value === color} onChange={() => onChange(color)} />
-            <span className="yarn-swatch" style={colorStyle(color)} />
+            <span className="color-dot" style={colorStyle(color)} />
             <span>{t(color ? `habits.color.${color}` : 'habits.color.none')}</span>
           </label>
         ))}
