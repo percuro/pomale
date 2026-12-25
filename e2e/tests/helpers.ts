@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -22,7 +22,10 @@ export async function axeViolations(page: Page, label: string): Promise<string[]
     if (violation.id === 'target-size') {
       const kept = [];
       for (const node of nodes) {
-        const covering = [...node.any, ...node.all, ...node.none].flatMap((check) => check.relatedNodes ?? []);
+        // Only what covers it: the check of the distance (target-offset) names the neighbours as well
+        const covering = [...node.any, ...node.all, ...node.none]
+          .filter((check) => check.id === 'target-size')
+          .flatMap((check) => check.relatedNodes ?? []);
         const selectors = covering.map((related) => related.target.join(' '));
         const onlyBars =
           selectors.length > 0 &&
@@ -44,6 +47,40 @@ export async function axeViolations(page: Page, label: string): Promise<string[]
 /** How far the page scrolls sideways (0 or less: it fits). */
 export function sidewaysOverflow(page: Page): Promise<number> {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Taps a row of the habits, the account or the administration, found by the start of its name
+ * (title, then what is set); the sheet it opens.
+ */
+export async function openRow(page: Page, title: string): Promise<Locator> {
+  await page.getByRole('main').getByRole('listitem').getByRole('button', { name: new RegExp(`^${escapeRegExp(title)}`) }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+export async function closeSheet(page: Page, close = 'Schließen') {
+  await page.getByRole('dialog').getByRole('button', { name: close }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+/** How far the open sheet scrolls sideways (0 or less: it fits); the page behind it does not say. */
+export function sheetOverflow(page: Page): Promise<number> {
+  return page
+    .getByRole('dialog')
+    .evaluate((dialog) =>
+      Math.max(...[dialog, ...dialog.querySelectorAll('.panel, .sheet-body')].map((element) => element.scrollWidth - element.clientWidth)),
+    );
+}
+
+/** One of several values shown once to take elsewhere (URL, header, key): the text behind its copy button. */
+export function copyValue(scope: Locator, label: string): Locator {
+  // The button reads "Kopieren: <label>"; its hidden half may be set off by a space
+  const button = scope.page().getByRole('button', { name: new RegExp(`^Kopieren ?: ${escapeRegExp(label)}$`) });
+  return scope.locator('.copy-row').filter({ has: button }).locator('code');
 }
 
 export interface Habit {

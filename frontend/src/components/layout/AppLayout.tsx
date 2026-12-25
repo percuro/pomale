@@ -159,6 +159,12 @@ function announce(text: string) {
   if (region) region.textContent = text;
 }
 
+/** The name of the page. Where the headline is how things stand, `data-page` has the name: it stays while the figures move. */
+function pageName(main: HTMLElement | null): string | undefined {
+  const heading = main?.querySelector('h1');
+  return heading?.dataset.page ?? heading?.textContent?.trim();
+}
+
 function usePageChange() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
@@ -174,21 +180,21 @@ function usePageChange() {
     const main = document.getElementById('content');
     main?.focus({ preventScroll: true });
     // A page from the main chunk is already there; one that still loads its data gets its heading later
-    const heading = main?.querySelector('h1')?.textContent?.trim();
-    announcePending.current = !heading;
-    announce(heading ?? '');
+    const name = pageName(main);
+    announcePending.current = !name;
+    announce(name ?? '');
   }, [pathname, navigationType]);
 
   useEffect(() => {
     const main = document.getElementById('content');
     if (!main) return;
     const update = () => {
-      const heading = main.querySelector('h1')?.textContent?.trim();
-      const title = heading ? `${heading} · ${APP_NAME}` : APP_NAME;
+      const name = pageName(main);
+      const title = name ? `${name} · ${APP_NAME}` : APP_NAME;
       if (document.title !== title) document.title = title;
-      if (heading && announcePending.current) {
+      if (name && announcePending.current) {
         announcePending.current = false;
-        announce(heading);
+        announce(name);
       }
     };
     update();

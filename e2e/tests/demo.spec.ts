@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { closeSheet, openRow } from './helpers';
 
 // Third instance with DEMO_MODE=true: sample data, reset every full hour
 const DEMO_URL = process.env.E2E_BASE_URL_3 ?? '';
@@ -29,13 +30,27 @@ test.describe('demo instance', () => {
     await expect(value).toHaveText(String(before + 1));
 
     await page.goto('/account');
-    await expect(page.getByRole('heading', { level: 2, name: 'Deine Daten' })).toBeVisible();
-    for (const name of ['Passwort', 'Geräte', 'API-Schlüssel', 'Konto löschen', 'Importieren']) {
-      await expect(page.getByRole('heading', { name, exact: true })).toHaveCount(0);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('button', { name: /^Deine Daten/ })).toBeVisible();
+    for (const name of ['Passwort', 'Geräte', 'API-Schlüssel', 'Konto löschen']) {
+      await expect(main.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0);
     }
+    const data = await openRow(page, 'Deine Daten');
+    await expect(data.getByRole('link', { name: 'CSV herunterladen' })).toBeVisible();
+    await expect(data.getByRole('heading', { name: 'Importieren' })).toHaveCount(0);
+    await expect(data.getByRole('button', { name: 'Importieren' })).toHaveCount(0);
+    // Nor does the address of a sheet lead there
+    for (const name of ['password', 'devices', 'keys', 'delete']) {
+      await page.goto(`/account?open=${name}`);
+      await expect(main.getByRole('button', { name: /^Deine Daten/ })).toBeVisible();
+      await expect(page.getByRole('dialog'), name).toHaveCount(0);
+    }
+
     await page.goto('/habits');
-    await expect(page.getByText('Water').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Kurzbefehl' })).toHaveCount(0);
+    const water = await openRow(page, 'Water');
+    await expect(water.getByRole('button', { name: /^Bearbeiten/ })).toBeVisible();
+    await expect(water.getByRole('button', { name: /^Kurzbefehl/ })).toHaveCount(0);
+    await closeSheet(page);
 
     // The API refuses what the interface hides
     const response = await page.request.post('/api/v1/account/tokens', { data: { label: 'x', scopes: ['read'] } });

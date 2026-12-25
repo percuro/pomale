@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import type { HistoryResponse } from '../lib/types';
 import { useSession } from './useSession';
@@ -13,5 +13,7 @@ export function useHistory(from: string, to: string, habitId: number | null) {
   return useQuery({
     queryKey: [...HISTORY_KEY, me.id, from, to, habitId],
     queryFn: () => apiFetch<HistoryResponse>(`/v1/history?${params}`),
+    // The habit before stays until the next one is there, so the page does not jump
+    placeholderData: keepPreviousData,
   });
 }

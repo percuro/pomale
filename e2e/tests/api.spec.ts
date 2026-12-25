@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHabit, newAccount, today, uniqueName } from './helpers';
+import { copyValue, createHabit, newAccount, openRow, today, uniqueName } from './helpers';
 
 test('an API key reads what is open, cannot check off without permission, and stops after revoking', async ({
   page,
@@ -10,13 +10,13 @@ test('an API key reads what is open, cannot check off without permission, and st
   const name = uniqueName('Lesen');
   const habit = await createHabit(request, name);
   await page.goto('/account');
-  const section = page.locator('section', { has: page.getByRole('heading', { name: 'API-Schlüssel' }) });
+  const keys = await openRow(page, 'API-Schlüssel');
   const label = uniqueName('Skript');
-  await section.getByLabel('Name').fill(label);
-  await section.getByRole('button', { name: 'Schlüssel anlegen' }).click();
-  const key = (await section.locator('.copy-field', { hasText: 'Schlüssel' }).locator('code').first().textContent())!.trim();
+  await keys.getByLabel('Name').fill(label);
+  await keys.getByRole('button', { name: 'Schlüssel anlegen' }).click();
+  const key = (await copyValue(keys, 'Schlüssel').textContent())!.trim();
   expect(key).toMatch(/^pm_/);
-  await expect(section.locator('.copy-field', { hasText: 'Beispiel' }).locator('code')).toContainText('/api/v1/today');
+  await expect(copyValue(keys, 'Beispiel')).toContainText('/api/v1/today');
 
   // A script: no cookie, no CSRF header (a new context would inherit both from the config)
   const script = await playwright.request.newContext({
@@ -34,9 +34,9 @@ test('an API key reads what is open, cannot check off without permission, and st
   expect((await refused.json()).code).toBe('token.missing_scope');
   expect((await script.get('/api/v1/account/tokens')).status()).toBe(403);
 
-  await section.getByRole('button', { name: 'Fertig' }).click();
-  await section.getByRole('button', { name: `Schlüssel ${label} widerrufen` }).click();
-  await expect(section.getByText(label)).toBeHidden();
+  await keys.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await keys.getByRole('button', { name: `Schlüssel ${label} widerrufen` }).click();
+  await expect(keys.getByText(label)).toBeHidden();
   await expect.poll(async () => (await script.get('/api/v1/today')).status()).toBe(401);
   await script.dispose();
 });
@@ -60,7 +60,7 @@ test('a JSON export moves into an empty account', async ({ request, browser, bas
   const account = await newAccount(browser, request, baseURL!);
   const page = account.page;
   await page.goto('/account');
-  const section = page.locator('section', { has: page.getByRole('heading', { name: 'Deine Daten' }) });
+  const section = await openRow(page, 'Deine Daten');
   await section.getByLabel('Export-Datei (.json)').setInputFiles({ name: 'pomale.json', mimeType: 'application/json', buffer: Buffer.from(file) });
   await expect(section.getByText(`Die Datei enthält ${habits} Gewohnheiten`)).toBeVisible();
   await section.getByRole('button', { name: 'Importieren' }).click();
@@ -76,7 +76,7 @@ test('a JSON export moves into an empty account', async ({ request, browser, bas
 
 test('an admin backs up now and sees it', async ({ page }) => {
   await page.goto('/admin');
-  const section = page.locator('section', { has: page.getByRole('heading', { name: 'Backups' }) });
+  const section = await openRow(page, 'Backups');
   await expect(section.getByText(/Täglich um 03:00/)).toBeVisible();
   await section.getByRole('button', { name: 'Jetzt sichern' }).click();
   await expect(section.getByText(/Backup pomale-\d{8}-\d{4}\.sql\.gz geschrieben/)).toBeVisible();

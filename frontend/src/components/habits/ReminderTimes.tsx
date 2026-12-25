@@ -18,7 +18,7 @@ export function ReminderTimes({ value, onChange }: { value: string[]; onChange: 
   const noDevice = value.some(Boolean) && devices.isSuccess && devices.data.length === 0;
 
   return (
-    <fieldset className="weekday-picker">
+    <fieldset className="plain">
       <legend>{t('reminders.label')}</legend>
       {value.length === 0 && <p className="subtle">{t('reminders.none')}</p>}
       {value.map((time, index) => {
@@ -59,7 +59,7 @@ export function ReminderTimes({ value, onChange }: { value: string[]; onChange: 
       )}
       {noDevice && (
         <p className="subtle">
-          {t('reminders.noDevice')} <Link to="/account#reminders-heading">{t('reminders.toAccount')}</Link>
+          {t('reminders.noDevice')} <Link to="/account?open=reminders">{t('reminders.toAccount')}</Link>
         </p>
       )}
     </fieldset>

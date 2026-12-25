@@ -1,6 +1,6 @@
 import { createECDH } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { createHabit, uniqueName } from './helpers';
+import { closeSheet, createHabit, openRow, uniqueName } from './helpers';
 
 /**
  * Real push delivery needs a push service (FCM, Apple, Mozilla) that CI cannot reach; the backend
@@ -38,37 +38,48 @@ async function stubPushManager(page: Page, answer: NotificationPermission = 'gra
   }, { key: p256dh, answer });
 }
 
+/** The sheet for a new habit, with what waits behind one line unfolded. */
+async function newHabit(page: Page) {
+  await page.goto('/habits');
+  await page.getByRole('button', { name: 'Neue Gewohnheit' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByText('Farbe, Erinnerung, Beginn').click();
+  return form;
+}
+
 test('reminder times on a habit', async ({ page, request }) => {
   const name = uniqueName('Erinnern');
-  await page.goto('/habits');
-  const form = page.getByRole('form', { name: 'Neue Gewohnheit' });
-  await form.getByLabel('Name').fill(name);
+  const form = await newHabit(page);
+  await form.getByLabel('Name', { exact: true }).fill(name);
   await form.getByRole('button', { name: 'Uhrzeit hinzufügen' }).click();
   await form.getByLabel('Erinnerungszeit 1', { exact: true }).fill('20:00');
   await form.getByRole('button', { name: 'Uhrzeit hinzufügen' }).click();
   await form.getByLabel('Erinnerungszeit 2', { exact: true }).fill('07:30');
   await form.getByRole('button', { name: 'Anlegen' }).click();
 
-  const item = page.locator('li.habit-item', { hasText: name });
-  await expect(item).toContainText('Erinnerung 07:30, 20:00');
+  const item = page.getByRole('main').getByRole('listitem').filter({ hasText: name });
+  await expect(item).toContainText('07:30, 20:00');
 
-  await item.getByRole('button', { name: 'Bearbeiten' }).click();
-  const edit = page.getByRole('form', { name: new RegExp(name) });
-  await edit.getByRole('button', { name: 'Erinnerungszeit 1 entfernen' }).click();
-  await edit.getByLabel('Erinnerungszeit 1', { exact: true }).fill('21:15');
-  await edit.getByRole('button', { name: 'Speichern' }).click();
-  await expect(item).toContainText('Erinnerung 21:15');
+  const details = await openRow(page, name);
+  await expect(details.getByRole('definition').filter({ hasText: '07:30, 20:00' })).toBeVisible();
+  await details.getByRole('button', { name: /^Bearbeiten/ }).click();
+  await details.getByRole('button', { name: 'Erinnerungszeit 1 entfernen' }).click();
+  await details.getByLabel('Erinnerungszeit 1', { exact: true }).fill('21:15');
+  await details.getByRole('button', { name: 'Speichern' }).click();
+  await expect(details.getByRole('definition').filter({ hasText: '21:15' })).toHaveText('21:15');
+  await closeSheet(page);
+  await expect(item).toContainText('21:15');
+  await expect(item).not.toContainText('07:30');
 
   await page.reload();
-  await expect(page.locator('li.habit-item', { hasText: name })).toContainText('Erinnerung 21:15');
+  await expect(item).toContainText('21:15');
   const habits = (await (await request.get('/api/v1/habits')).json()) as { name: string; reminders: string[] }[];
   expect(habits.find((h) => h.name === name)?.reminders).toEqual(['21:15']);
 });
 
 test('the same time twice is refused in the form', async ({ page }) => {
-  await page.goto('/habits');
-  const form = page.getByRole('form', { name: 'Neue Gewohnheit' });
-  await form.getByLabel('Name').fill(uniqueName('Doppelt'));
+  const form = await newHabit(page);
+  await form.getByLabel('Name', { exact: true }).fill(uniqueName('Doppelt'));
   for (const n of [1, 2]) {
     await form.getByRole('button', { name: 'Uhrzeit hinzufügen' }).click();
     await form.getByLabel(`Erinnerungszeit ${n}`, { exact: true }).fill('08:00');
@@ -81,12 +92,12 @@ test('turn reminders on and off for this device', async ({ page }, testInfo) => 
   test.skip(testInfo.project.name !== 'chromium', 'needs the Push API (desktop Chrome)');
   await stubPushManager(page);
   await page.goto('/account');
-  const section = page.getByRole('region', { name: 'Erinnerungen' });
+  const section = await openRow(page, 'Erinnerungen');
   await expect(section).toContainText('Erinnerungen sind aus.');
 
   await section.getByRole('button', { name: 'Auf diesem Gerät einschalten' }).click();
   await expect(section).toContainText('Erinnerungen sind an.');
-  const mine = section.locator('li', { hasText: 'dieses Gerät' });
+  const mine = section.getByRole('listitem').filter({ hasText: 'dieses Gerät' });
   await expect(mine).toHaveCount(1);
 
   // push.invalid does not exist: the server reports that the push service did not take it
@@ -96,14 +107,14 @@ test('turn reminders on and off for this device', async ({ page }, testInfo) => 
 
   await section.getByRole('button', { name: 'Auf diesem Gerät ausschalten' }).click();
   await expect(section).toContainText('Erinnerungen sind aus.');
-  await expect(section.locator('li', { hasText: 'dieses Gerät' })).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
 });
 
 test('permission refused keeps reminders off', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'needs the Push API (desktop Chrome)');
   await stubPushManager(page, 'denied');
   await page.goto('/account');
-  const section = page.getByRole('region', { name: 'Erinnerungen' });
+  const section = await openRow(page, 'Erinnerungen');
   await section.getByRole('button', { name: 'Auf diesem Gerät einschalten' }).click();
   await expect(section.getByRole('alert')).toContainText('nicht erlaubt');
   await expect(section).toContainText('Benachrichtigungen sind blockiert.');
@@ -112,7 +123,7 @@ test('permission refused keeps reminders off', async ({ page }, testInfo) => {
 test('iPhone in Safari is told to use the home-screen app', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'iphone-webkit', 'iPhone only');
   await page.goto('/account');
-  const section = page.getByRole('region', { name: 'Erinnerungen' });
+  const section = await openRow(page, 'Erinnerungen');
   await expect(section).toContainText('nur in der App auf dem Home-Bildschirm');
   await expect(section).toContainText('Zum Home-Bildschirm');
   await expect(section.getByRole('button', { name: 'Auf diesem Gerät einschalten' })).toHaveCount(0);
@@ -124,8 +135,8 @@ test('reminder hint links to the account when no device is set up', async ({ pag
   const name = uniqueName('Hinweis');
   await createHabit(request, name, { reminders: ['09:00'] });
   await page.goto('/habits');
-  await page.locator('li.habit-item', { hasText: name }).getByRole('button', { name: 'Bearbeiten' }).click();
-  const edit = page.getByRole('form', { name: new RegExp(name) });
+  const edit = await openRow(page, name);
+  await edit.getByRole('button', { name: /^Bearbeiten/ }).click();
   await expect(edit).toContainText('Noch bekommt kein Gerät Erinnerungen.');
   await expect(edit.getByRole('link', { name: 'Im Konto einschalten' })).toHaveAttribute('href', /\/account/);
 });

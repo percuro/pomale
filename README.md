@@ -9,8 +9,8 @@ Habits grow at their own pace. pomale is a small, self-hosted habit tracker for 
 **Try it:** [demo.pomale.percuro.at](https://demo.pomale.percuro.at) opens with one click, with sample data. Everything is reset at the full hour.
 
 <p>
-  <img src="docs/screenshots/week-desktop.png" alt="The week view: six habits in two groups, a check mark or an amount per day, and an honest quota such as 2 of 4 next to each habit" width="600">
-  <img src="docs/screenshots/today-phone.png" alt="Today on an iPhone: Stretch done, Water at 3 of 8 glasses with minus and plus buttons, Run open with 2 of 3 this week" width="190">
+  <img src="docs/screenshots/week-desktop.png" alt="The week view: six habits in two groups, a pebble per habit and day, and an honest quota such as 2 of 2 next to each habit" width="600">
+  <img src="docs/screenshots/today-phone.png" alt="Today on an iPhone: “4 still open”, the week as seven pebbles, Stretch done and Water at 3 of 8 glasses" width="190">
 </p>
 
 More pictures, also in dark mode: [docs/screenshots.md](docs/screenshots.md).

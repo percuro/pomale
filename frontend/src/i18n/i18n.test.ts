@@ -66,7 +66,7 @@ describe('translate', () => {
   it('fills placeholders and picks plural forms', () => {
     const tDe = createTranslate('de');
     const tEn = createTranslate('en');
-    expect(tEn('today.progress', { done: 2, total: 3 })).toBe('2 of 3 done');
+    expect(tEn('week.quota', { done: 2, due: 3 })).toBe('2 of 3');
     expect(tDe('sync.waiting', { count: 1 })).toBe('1 Änderung wartet auf Übertragung.');
     expect(tDe('sync.waiting', { count: 3 })).toBe('3 Änderungen warten auf Übertragung.');
     expect(tEn('sync.waiting', { count: 0 })).toBe('0 changes are waiting to be sent.');

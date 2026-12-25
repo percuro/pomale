@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { createHabit, today, todayRow, uniqueName } from './helpers';
+import { createHabit, openRow, today, todayRow, uniqueName } from './helpers';
 
 function weekStart(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`);
@@ -55,7 +55,7 @@ test('weekly goal shows the week and counts any day', async ({ page, request }) 
   await expect.poll(async () => (await dayOf(request, habit.id, await today(request))).state).toBe('done');
 
   await page.goto('/week');
-  await expect(page.getByRole('rowheader', { name: new RegExp(name) })).toContainText('1 von 3 diese Woche');
+  await expect(page.getByRole('row').filter({ hasText: name })).toContainText('1 von 3 diese Woche');
 });
 
 test('a pause takes the habit out of today', async ({ page, request }) => {
@@ -63,9 +63,9 @@ test('a pause takes the habit out of today', async ({ page, request }) => {
   const habit = await createHabit(request, name);
   const day = await today(request);
   await page.goto('/habits');
-  const pauses = page.getByRole('region', { name: 'Pausen' });
+  const pauses = await openRow(page, 'Pausen');
   await pauses.getByLabel('Für').selectOption({ label: name });
-  await pauses.getByLabel('Von').fill(day);
+  await pauses.getByLabel('Von', { exact: true }).fill(day);
   await pauses.getByLabel('Bis (einschließlich)').fill(day);
   await pauses.getByLabel('Grund (optional)').fill('Urlaub');
   await pauses.getByRole('button', { name: 'Pause eintragen' }).click();
@@ -80,7 +80,8 @@ test('a pause takes the habit out of today', async ({ page, request }) => {
 
   // Clean up so later tests are not affected
   await page.goto('/habits');
-  await pauses.getByRole('button', { name: /Pause .* löschen/ }).first().click();
+  await openRow(page, 'Pausen');
+  await pauses.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: /Pause .* löschen/ }).click();
   await expect.poll(async () => (await dayOf(request, habit.id, day)).state).toBe('open');
 });
 
@@ -110,10 +111,11 @@ test('sorting with the keyboard only', async ({ page, request }) => {
   expect(before.indexOf(second.id)).toBe(before.indexOf(first.id) + 1);
 
   await page.goto('/habits');
+  await page.getByRole('button', { name: 'Sortieren', exact: true }).click();
   const handle = page.getByRole('button', { name: `${second.name} sortieren` });
   await handle.focus();
   await page.keyboard.press('Space');
-  await expect(page.locator('.habit-item.is-dragging')).toHaveCount(1);
+  await expect(page.locator('li.is-dragging')).toHaveCount(1);
   await page.keyboard.press('ArrowUp');
   // dnd-kit announces the new position in its live region
   const position = before.indexOf(second.id) + 1;
@@ -131,14 +133,21 @@ test('history shows the calendar with the day of a check-off', async ({ page, re
   const day = await today(request);
   await request.put(`/api/v1/habits/${habit.id}/days/${day}`, { data: { done: true } });
   await page.goto('/history');
-  await page.getByLabel('Gewohnheit').selectOption({ label: name });
+  // The habit is chosen by its row in the year
+  const choice = page.getByRole('link', { name: new RegExp(`^${name}:`) });
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-current', 'true');
+  await page.getByText('Kalender und Notizen').click();
   const calendar = page.getByRole('table', { name: new RegExp(name) });
   await expect(calendar).toBeVisible();
   const cell = calendar.getByRole('button', { name: /Erledigt/ }).first();
   await expect(cell).toBeVisible();
   await cell.click();
   await expect(page.getByText(/: Erledigt/).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Quote je Zeitraum' })).toBeVisible();
+  // The quota per period
+  const figures = page.getByRole('region', { name, exact: true });
+  await expect(figures).toContainText('Letzte 4 Wochen');
+  await expect(figures).toContainText('1 von 1');
 });
 
 test('an amount changed offline is sent when back online', async ({ page, context, request }) => {

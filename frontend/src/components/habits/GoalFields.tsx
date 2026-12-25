@@ -31,7 +31,7 @@ export function GoalFields({
 
   return (
     <>
-      <fieldset className="weekday-picker">
+      <fieldset className="plain">
         <legend>{t('habits.goal')}</legend>
         <div className="chips" role="radiogroup">
           {GOAL_TYPES.map((goalType) => (
@@ -42,8 +42,7 @@ export function GoalFields({
                 checked={value.goal_type === goalType}
                 onChange={() => setType(goalType)}
               />
-              <span aria-hidden="true">{t(`habits.goal.${goalType}`)}</span>
-              <span className="sr-only">{t(`habits.goal.${goalType}`)}</span>
+              <span>{t(`habits.goal.${goalType}`)}</span>
             </label>
           ))}
         </div>
