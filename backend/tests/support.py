@@ -16,6 +16,7 @@ from app.main import app
 from app.models.user import User, UserSession
 from app.repositories.auth_repository import AuthRepository
 from app.services.auth_service import SESSION_COOKIE_NAME, AuthService, utcnow
+from app.services.connect_service import grants
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.push_service import test_rate_limiter
 from app.services.token_service import token_rate_limiter
@@ -48,6 +49,8 @@ TEST_ENV = {
     "PUSH_CONTACT": "",
     "PUSH_ALLOWED_HOSTS": "",
     "DEMO_MODE": "",
+    # No overview to connect with unless a test sets one (tests/test_connect.py)
+    "VORZIMMA_URL": "",
 }
 
 
@@ -64,6 +67,7 @@ class ApiTestEnvironment:
         login_rate_limiter.reset()
         test_rate_limiter.reset()
         token_rate_limiter.reset()
+        grants.reset()
 
         def _db():
             db = self.SessionLocal()

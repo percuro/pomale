@@ -7,7 +7,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.token_service import TOKEN_ROUTES
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES
 
 
 class OpenApiTest(unittest.TestCase):
@@ -28,6 +28,10 @@ class OpenApiTest(unittest.TestCase):
         schema = self.client.get("/openapi.json").json()
         for (method, path), scope in TOKEN_ROUTES.items():
             operation = schema["paths"][path][method.lower()]
+            if scope == ANY_SCOPE:
+                self.assertEqual(operation["security"], [{"apiKey": []}], path)
+                self.assertIn("API key: any.", operation["description"], path)
+                continue
             self.assertIn({"apiKey": [scope]}, operation["security"], path)
             self.assertIn(f"API key: scope `{scope}`.", operation["description"], path)
         self.assertNotIn("security", schema["paths"]["/v1/account"]["patch"])

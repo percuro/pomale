@@ -152,7 +152,9 @@ class ShortcutApiTest(unittest.TestCase):
     def test_rate_limit_for_wrong_tokens(self):
         for _ in range(20):
             self.tap(token="ht_falsch")
-        self.assertEqual(self.tap().status_code, 429)
+        self.assertEqual(self.tap(token="ht_falsch").status_code, 429)
+        # A valid key from the same address goes on
+        self.assertEqual(self.tap().status_code, 200)
 
     def test_archived_habit_gets_no_success(self):
         self.client.post(f"/v1/habits/{self.habit['id']}/archive")

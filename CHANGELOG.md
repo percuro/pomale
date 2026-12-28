@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/). From 1.0 on, what the [stability promise](docs/api.md#stability) covers only changes incompatibly in a new major version; before 1.0 a minor version could contain breaking changes, which are listed under "Upgrade notes".
 
+## 1.6.0 – connected with a tap
+
+- **vorzimma connects itself:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens pomale, pomale says in words what vorzimma may do, and after *Connect* it goes back. Checking off then also works there for days that were forgotten. The connection is listed among the API keys of the account and can be ended there or in vorzimma. How it works: [docs/api.md](docs/api.md#connecting-vorzimma).
+- Fixed: in Safari, a tap on a link that leads out of the app could be undone by the app loading itself again.
+- Fixed: a key that was withdrawn but is still in use elsewhere could lock out the valid keys that come from the same address, for a quarter of an hour at a time.
+- Updated packages, among them FastAPI 0.168, SQLAlchemy 2.1.10, Python 3.13.18 in the image, React Query and Vite 8.4. What every page needs is now a file of its own, so an update of the app loads less anew.
+- The API for keys is unchanged. No migration.
+
 ## 1.5.0 – pebbles
 
 - **Calmer and more pomale:** every day is a pebble in the colour of its habit: whole with a check when it is done, partly filled when it is begun, a ring as long as it is open. Moss green, soft light panes and round corners stay, the many tiles and figures of 1.4 are gone. There are still no streaks. See [Design language](docs/design-language.md#the-character-of-pomale-pebbles).

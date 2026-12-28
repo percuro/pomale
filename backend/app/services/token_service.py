@@ -35,6 +35,9 @@ EXPIRY_DAYS = (30, 90, 365)
 # last_used_at is written at most this often, like a session's last_seen_at
 LAST_USED_INTERVAL = timedelta(minutes=5)
 
+# A route every key reaches, whatever it may do
+ANY_SCOPE = "any"
+
 TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("GET", "/v1/days"): SCOPE_READ,
     ("GET", "/v1/habits"): SCOPE_READ,
@@ -47,6 +50,8 @@ TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("PUT", "/v1/habits/{habit_id}/days/{day}"): SCOPE_CHECKIN,
     ("PUT", "/v1/habits/{habit_id}/days/{day}/note"): SCOPE_CHECKIN,
     ("PUT", "/v1/habits/{habit_id}/days/today"): SCOPE_CHECKIN,
+    # A key can end itself: the overview does it when the person disconnects there (connect_service)
+    ("DELETE", "/v1/connect/token"): ANY_SCOPE,
 }
 # Lists that a token limited to some habits gets filtered
 FILTERED_ROUTES = {"/v1/days", "/v1/habits", "/v1/today"}
@@ -108,7 +113,6 @@ class TokenService:
 
     def authenticate(self, request: Request, raw: str) -> ApiToken:
         ip_address = audit_service.client_ip(request) or "unknown"
-        token_rate_limiter.check(ip_address, ip_address)
         token = self.db.scalars(select(ApiToken).where(ApiToken.token_hash == hash_token(raw))).first()
         now = utcnow()
         if (
@@ -117,7 +121,15 @@ class TokenService:
             or (token.expires_at is not None and token.expires_at <= now)
             or not token.user.is_active
         ):
-            audit_service.record_failure(self.db, token_rate_limiter, ip_address, request)
+            # Only what is wrong meets the limit. vorzimma asks for a whole household from one address:
+            # a key somebody withdrew must not keep the others out, and still hears that it is refused
+            try:
+                token_rate_limiter.check(ip_address, ip_address)
+            except AppError:
+                if token is None:
+                    raise
+            else:
+                audit_service.record_failure(self.db, token_rate_limiter, ip_address, request)
             raise _invalid()
         self._authorize(request, token)
         if token.last_used_at is None or now - token.last_used_at >= LAST_USED_INTERVAL:
@@ -142,6 +154,8 @@ class TokenService:
         scope = TOKEN_ROUTES.get((request.method, path)) if path else None
         if scope is None:
             raise AppError(403, "token.not_allowed", "API keys cannot use this endpoint")
+        if scope == ANY_SCOPE:
+            return
         if scope not in token.scope_set:
             raise AppError(403, "token.missing_scope", f"This key lacks the scope '{scope}'", scope=scope)
         if not token.habits:
@@ -167,6 +181,14 @@ class TokenService:
             raise AppError(404, "token.not_found", "Key not found")
         return token
 
+    def check_new(self, user: User) -> None:
+        """Refuses a new key beyond the limit."""
+        active = self.db.scalar(
+            select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked_at.is_(None))
+        )
+        if active >= TOKENS_PER_ACCOUNT:
+            raise AppError(409, "token.limit_reached", f"At most {TOKENS_PER_ACCOUNT} active keys per account")
+
     def create(
         self,
         user: User,
@@ -180,11 +202,7 @@ class TokenService:
             raise AppError(422, "token.invalid_scopes", "Choose at least one of: read, checkin")
         if expires_in_days is not None and expires_in_days not in EXPIRY_DAYS:
             raise AppError(422, "token.invalid_expiry", "Expiry must be 30, 90 or 365 days, or none")
-        active = self.db.scalar(
-            select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked_at.is_(None))
-        )
-        if active >= TOKENS_PER_ACCOUNT:
-            raise AppError(409, "token.limit_reached", f"At most {TOKENS_PER_ACCOUNT} active keys per account")
+        self.check_new(user)
         habits = []
         if habit_ids:
             wanted = set(habit_ids)
