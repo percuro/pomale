@@ -13,7 +13,7 @@ from pathlib import Path
 
 from app.api.contract import INTERNAL_NOTE, STABILITY_KEY, STABLE_ROUTES, breaking_changes, stable_schema
 from app.main import app
-from app.services.token_service import TOKEN_ROUTES
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES
 
 BASELINE = Path(__file__).parent / "fixtures" / "openapi-1.0.json"
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,7 +50,8 @@ class ApiContractTest(unittest.TestCase):
                 else:
                     self.assertIn(INTERNAL_NOTE, operation["description"], (method, path))
         self.assertEqual(stable, set(STABLE_ROUTES))
-        self.assertTrue(set(TOKEN_ROUTES) <= stable)
+        # Only how a connection ends itself (connect_service) is reachable and still internal
+        self.assertEqual({TOKEN_ROUTES[route] for route in set(TOKEN_ROUTES) - stable}, {ANY_SCOPE})
         self.assertIn(("GET", "/health"), stable)
 
     def test_the_stable_schema_has_only_stable_operations_and_their_components(self):

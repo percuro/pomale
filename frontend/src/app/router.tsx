@@ -5,12 +5,15 @@ import { TodayPage } from '../pages/TodayPage';
 import { WeekPage } from '../pages/WeekPage';
 import { StartPage } from '../pages/StartPage';
 import { lazyPage } from './lazy';
+import { takeConnectRequest } from '../lib/connect';
 import { takeEntryMarks } from '../lib/entry';
 
 // Today and week are what an app start shows, so they are in the main chunk. Every other page is
 // its own chunk, loaded on first use; the service worker precaches all of them for offline use.
 // Before the router reads the address: the marks of the app that opened this one (lib/entry.ts)
+// and what the overview asks to be connected with (lib/connect.ts)
 takeEntryMarks();
+takeConnectRequest();
 
 export const router = createBrowserRouter([
   // Without an account: invitation and password-reset links, self-registration
@@ -40,6 +43,7 @@ export const router = createBrowserRouter([
           { path: 'habits', lazy: lazyPage(() => import('../pages/HabitsPage'), (m) => m.HabitsPage) },
           { path: 'history', lazy: lazyPage(() => import('../pages/HistoryPage'), (m) => m.HistoryPage) },
           { path: 'account', lazy: lazyPage(() => import('../pages/AccountPage'), (m) => m.AccountPage) },
+          { path: 'connect', lazy: lazyPage(() => import('../pages/ConnectPage'), (m) => m.ConnectPage) },
           { path: 'admin', lazy: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage) },
           // Paths before 0.4 (bookmarks)
           { path: 'heute', element: <Navigate to="/today" replace /> },

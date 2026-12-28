@@ -8,6 +8,7 @@ from app.api.dependencies.auth import require_admin, require_user
 from app.api.routers.account import router as account_router
 from app.api.routers.admin import router as admin_router
 from app.api.routers.auth import router as auth_router
+from app.api.routers.connect import router as connect_router
 from app.api.routers.days import router as days_router
 from app.api.routers.export import router as export_router
 from app.api.routers.groups import router as groups_router
@@ -26,7 +27,7 @@ from app.errors import install_error_handlers
 from app.middleware.body_limit import limit_body
 from app.middleware.csrf import enforce_csrf
 from app.services.auth_service import SESSION_COOKIE_NAME
-from app.services.token_service import TOKEN_ROUTES
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES
 
 DESCRIPTION = """
 The API behind the pomale web app. Paths in this document are relative to `/api`.
@@ -41,8 +42,8 @@ the operations marked "API key" below, with its scope:
 A key may be limited to some habits; it then sees only those, and history, exports, groups and
 pauses need a key for all habits. Requests with a key need no CSRF header.
 
-**Stability.** Operations marked `x-pomale-stability: stable` (everything an API key can reach,
-and `GET /health`) stay compatible until pomale 2.0: nothing is removed or renamed, no request
+**Stability.** Operations marked `x-pomale-stability: stable` (what an API key reads and
+checks off, and `GET /health`) stay compatible until pomale 2.0: nothing is removed or renamed, no request
 field becomes required. New fields, operations, error codes and enum values may appear, so ignore
 what you do not know. Operations marked `internal` serve the web app and may change in any release.
 
@@ -73,6 +74,8 @@ app.include_router(oidc_router, prefix="/v1/auth/oidc", tags=["oidc"])
 app.include_router(setup_router, prefix="/v1/setup", tags=["setup"])
 app.include_router(meta_router, prefix="/v1", tags=["meta"])
 app.include_router(invitations_router, prefix="/v1/invitations", tags=["invitations"])
+# Not under `protected`: the overview's server collects its key without a session
+app.include_router(connect_router, prefix="/v1/connect", tags=["connect"])
 protected = [Depends(require_user)]
 app.include_router(account_router, prefix="/v1/account", tags=["account"], dependencies=protected)
 app.include_router(habits_router, prefix="/v1/habits", tags=["habits"], dependencies=protected)
@@ -103,8 +106,12 @@ def build_openapi() -> dict:
             scope = TOKEN_ROUTES.get((method.upper(), path))
             if scope is None:
                 continue
-            operation["security"] = [{"session": []}, {"apiKey": [scope]}]
-            note = f"API key: scope `{scope}`."
+            if scope == ANY_SCOPE:
+                operation["security"] = [{"apiKey": []}]
+                note = "API key: any."
+            else:
+                operation["security"] = [{"session": []}, {"apiKey": [scope]}]
+                note = f"API key: scope `{scope}`."
             operation["description"] = f"{operation.get('description', '').strip()}\n\n{note}".strip()
     app.openapi_schema = schema
     return schema

@@ -8,7 +8,7 @@ from app.main import app
 from app.models.api_token import ApiToken
 from app.models.user import User
 from app.services.auth_service import utcnow
-from app.services.token_service import TOKEN_ROUTES, TokenService, hash_token, token_rate_limiter
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES, TokenService, hash_token, token_rate_limiter
 from tests.support import ApiTestEnvironment
 
 
@@ -55,6 +55,9 @@ class TokenTest(unittest.TestCase):
         browser = self.env.client(username=None)
         for method, template in sorted(all_routes()):
             path = re.sub(r"\{(\w+)\}", lambda m: str(values.get(m.group(1), 1)), template)
+            if TOKEN_ROUTES.get((method, template)) == ANY_SCOPE:
+                # It would end the key; tests/test_connect.py does that
+                continue
             body = {} if method in ("POST", "PUT", "PATCH") else None
             anonymous = browser.request(method, path, json=body)
             response = self.call(token, method, path, json=body)

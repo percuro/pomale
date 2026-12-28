@@ -14,6 +14,8 @@ Authorization: Bearer pm_…
 
 A key never needs a CSRF header or a cookie. If a request carries the session cookie of the web app as well, the cookie counts and the key is ignored.
 
+vorzimma, the household's overview, gets its key without copying: see [Connecting vorzimma](#connecting-vorzimma).
+
 ### What a key may do
 
 | Permission | Scope | Endpoints |
@@ -121,6 +123,24 @@ See [iPhone](iphone.md#what-is-still-open-siri): one action, and Siri reads the 
 
 Every operation carries `x-pomale-stability`: `stable` or `internal` (see below). The fields of the stable operations are described in the document itself, for example the weekday bit mask, the day states and `base_version`.
 
+## Connecting vorzimma
+
+From 1.6.0. With `VORZIMMA_URL` set, vorzimma can ask for its key itself instead of having one copied over. The person starts in vorzimma, pomale opens and says in words what vorzimma may do; one tap later both are connected. The key is an ordinary one: listed under "Account" → **API keys** with the host of `VORZIMMA_URL`, for all habits of the account (also those created later), revoked there or in vorzimma.
+
+How it works, for the curious and for other start pages:
+
+1. The start page opens `/connect#state=…&code_challenge=…&scopes=read,checkin` in the browser: `state` is random (16 to 128 characters of `A–Z a–z 0–9 _ -`), `code_challenge` the base64url SHA-256 of a secret it keeps (as in PKCE, `S256`). Both are in the fragment, so no server and no log sees them. With `?via=provider` before the `#`, someone logged out goes straight to the login provider.
+2. The person agrees. The browser goes to `VORZIMMA_URL/connected#code=…&state=…`, or with `#error=declined&state=…`. The address is the configured one, never one from the request.
+3. The start page's server collects the key, once and within two minutes:
+
+```bash
+curl -X POST https://habits.example.org/api/v1/connect/token -H "Content-Type: application/json" \
+  -d '{"code": "…", "code_verifier": "…"}'
+# 201 {"token": "pm_…", "scopes": ["read", "checkin"], "account": "Alex"}
+```
+
+A wrong secret uses the code up. Scopes this version does not know are left out. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side. Connecting is there for vorzimma, which keeps up with it; it is not part of the stability promise yet.
+
 ## Stability
 
 From 1.0 on, pomale follows [Semantic Versioning](https://semver.org/) for everything you can build on. **Stable until 2.0** are:
@@ -149,16 +169,19 @@ Every error is JSON with a `code` that stays the same, and an English `detail` t
 
 | Status | `code` | Meaning |
 |---|---|---|
+| 400 | `connect.code_invalid` | Wrong, used or expired code, or the wrong secret for it: start again |
 | 401 | `token.invalid` | The key is unknown, expired or revoked |
 | 403 | `token.not_allowed` | A key cannot reach this operation |
 | 403 | `token.missing_scope` | The key lacks the scope (`read` or `checkin`) |
 | 403 | `token.all_habits_needed` | This operation needs a key for all habits |
 | 403 | `token.habit_not_allowed` | The key is limited to other habits |
 | 404 | `habit.not_found` | No such habit in this account |
+| 404 | `connect.off` | `VORZIMMA_URL` is not set |
 | 409 | `habit.archived` | The habit is archived (shortcut) |
 | 409 | `checkin.conflict` | The day changed since `base_version`; the current state is in `server` |
 | 411 | `request.length_required` | A request body needs a `Content-Length` |
 | 413 | `request.too_large` | The body is larger than 1 MB |
+| 422 | `connect.nothing_known` | None of the scopes asked for exists here |
 | 422 | `validation` | Invalid input; `errors` lists `field`, `type` and `message` |
 | 422 | `checkin.future_day`, `note.future_day` | Days after today cannot be checked off or get a note |
 | 422 | `checkin.value_not_allowed` | `value` is only for quantity goals |
