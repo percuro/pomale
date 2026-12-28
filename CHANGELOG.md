@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Versions follow [Semant
 ## 1.6.0 – connected with a tap
 
 - **vorzimma connects itself:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens pomale, pomale says in words what vorzimma may do, and after *Connect* it goes back. Checking off then also works there for days that were forgotten. The connection is listed among the API keys of the account and can be ended there or in vorzimma. How it works: [docs/api.md](docs/api.md#connecting-vorzimma).
+- Fixed: in Safari, a tap on a link that leads out of the app could be undone by the app loading itself again.
 - The API for keys is unchanged. No migration.
 
 ## 1.5.0 – pebbles
