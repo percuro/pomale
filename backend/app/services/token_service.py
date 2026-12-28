@@ -113,7 +113,6 @@ class TokenService:
 
     def authenticate(self, request: Request, raw: str) -> ApiToken:
         ip_address = audit_service.client_ip(request) or "unknown"
-        token_rate_limiter.check(ip_address, ip_address)
         token = self.db.scalars(select(ApiToken).where(ApiToken.token_hash == hash_token(raw))).first()
         now = utcnow()
         if (
@@ -122,7 +121,15 @@ class TokenService:
             or (token.expires_at is not None and token.expires_at <= now)
             or not token.user.is_active
         ):
-            audit_service.record_failure(self.db, token_rate_limiter, ip_address, request)
+            # Only what is wrong meets the limit. vorzimma asks for a whole household from one address:
+            # a key somebody withdrew must not keep the others out, and still hears that it is refused
+            try:
+                token_rate_limiter.check(ip_address, ip_address)
+            except AppError:
+                if token is None:
+                    raise
+            else:
+                audit_service.record_failure(self.db, token_rate_limiter, ip_address, request)
             raise _invalid()
         self._authorize(request, token)
         if token.last_used_at is None or now - token.last_used_at >= LAST_USED_INTERVAL:

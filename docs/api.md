@@ -29,7 +29,7 @@ A key **limited to some habits** sees only those in `/today`, `/days` and `/habi
 
 The shortcut keys from the habits page ([iPhone](iphone.md)) are keys with "check off" for exactly one habit. They appear in the same list.
 
-Wrong keys are counted per IP address: after 20 within 15 minutes, that address gets `429` for a while.
+Wrong keys are counted per IP address: after 20 within 15 minutes, further wrong keys from that address get `429` for a while. Valid keys go on working.
 
 ## Examples
 
@@ -188,7 +188,7 @@ Every error is JSON with a `code` that stays the same, and an English `detail` t
 | 422 | `shortcut.done_only` | `PUT …/days/today` only checks off, it does not undo |
 | 422 | `range.end_before_start` | `to` is before `from` |
 | 422 | `range.too_long` | The range is too long; the limit is in `max_days` |
-| 429 | `auth.rate_limited` | Too many wrong keys from this address; wait for `Retry-After` seconds |
+| 429 | `auth.rate_limited` | Too many wrong keys from this address (valid ones go on); wait for `Retry-After` seconds |
 | 503 | `health.database_unavailable` | The database cannot be reached |
 | any | `http.<status>` | Other errors of the web server, e.g. `http.404` for an unknown path |
 

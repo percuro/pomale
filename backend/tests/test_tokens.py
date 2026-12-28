@@ -193,7 +193,9 @@ class TokenTest(unittest.TestCase):
         good = self.make()
         for _ in range(20):
             self.call("pm_wrong", "GET", "/v1/days")
-        self.assertEqual(self.call(good, "GET", "/v1/days").status_code, 429)
+        self.assertEqual(self.call("pm_wrong", "GET", "/v1/days").status_code, 429)
+        # A valid key goes on: vorzimma asks with the keys of a whole household from one address
+        self.assertEqual(self.call(good, "GET", "/v1/days").status_code, 200)
         # Other addresses are not affected (before 0.10 the limit was shared by everyone)
         token_rate_limiter.check("192.0.2.7", "192.0.2.7")
 

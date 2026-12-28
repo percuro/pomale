@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Versions follow [Semant
 
 - **vorzimma connects itself:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens pomale, pomale says in words what vorzimma may do, and after *Connect* it goes back. Checking off then also works there for days that were forgotten. The connection is listed among the API keys of the account and can be ended there or in vorzimma. How it works: [docs/api.md](docs/api.md#connecting-vorzimma).
 - Fixed: in Safari, a tap on a link that leads out of the app could be undone by the app loading itself again.
+- Fixed: a key that was withdrawn but is still in use elsewhere could lock out the valid keys that come from the same address, for a quarter of an hour at a time.
 - Updated packages, among them FastAPI 0.168, SQLAlchemy 2.1.10, Python 3.13.18 in the image, React Query and Vite 8.4. What every page needs is now a file of its own, so an update of the app loads less anew.
 - The API for keys is unchanged. No migration.
 
