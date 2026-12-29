@@ -19,11 +19,13 @@ import { Loading } from './Loading';
 import { loadChunk } from '../../app/lazy';
 import { useOidcLabel } from '../../hooks/useOidcLabel';
 import { useViaProvider } from '../../hooks/useViaProvider';
+import { CONNECT_PATH, connectRequest } from '../../lib/connect';
 import { loginReturnPath, startOidc } from '../../lib/oidc';
 
-// Signed out is rare with long sessions: login and setup load when needed
+// Signed out is rare with long sessions: login, setup and joining through the overview load when needed
 const LoginPage = lazy(() => loadChunk(() => import('../../pages/LoginPage')).then((m) => ({ default: m.LoginPage })));
 const SetupPage = lazy(() => loadChunk(() => import('../../pages/SetupPage')).then((m) => ({ default: m.SetupPage })));
+const JoinConnectPage = lazy(() => loadChunk(() => import('../../pages/JoinConnectPage')).then((m) => ({ default: m.JoinConnectPage })));
 
 export function AppLayout() {
   const me = useMe();
@@ -58,6 +60,7 @@ export function AppLayout() {
 
 function SignedOut({ via }: { via: boolean }) {
   const meta = useMeta();
+  const { pathname } = useLocation();
   const { setAccountLocale } = useI18n();
   useEffect(() => setAccountLocale(null), [setAccountLocale]);
   if (meta.isPending) {
@@ -65,6 +68,10 @@ function SignedOut({ via }: { via: boolean }) {
   }
   if (meta.data?.setup_needed) {
     return <Suspense fallback={<Loading />}><SetupPage /></Suspense>;
+  }
+  // Somebody the overview invited: makes the account and connects in one go
+  if (pathname === CONNECT_PATH && connectRequest()?.invite) {
+    return <Suspense fallback={<Loading />}><JoinConnectPage /></Suspense>;
   }
   return via && meta.data?.oidc ? <PassThrough /> : <Suspense fallback={<Loading />}><LoginPage /></Suspense>;
 }

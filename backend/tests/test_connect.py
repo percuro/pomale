@@ -1,7 +1,7 @@
 """Connecting the household's overview: confirmed here, collected there, narrow all the way."""
 
 import unittest
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
@@ -9,11 +9,14 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.models.api_token import ApiToken
+from app.models.audit_event import AuditEvent
+from app.models.invitation import Invitation
 from app.models.user import User
 from app.services import connect_service
-from app.services.connect_service import CODES_PER_ACCOUNT, challenge_of
+from app.services.auth_service import utcnow
+from app.services.connect_service import CODES_PER_ACCOUNT, INVITATIONS_PER_DAY, challenge_of
 from app.services.token_service import TOKENS_PER_ACCOUNT, token_rate_limiter
-from tests.support import ApiTestEnvironment
+from tests.support import PASSWORD, ApiTestEnvironment
 
 HOME = "https://home.example.org"
 STATE = "s" * 24
@@ -22,6 +25,12 @@ VERIFIER = "v" * 48
 
 def code(response) -> str:
     return response.json()["code"]
+
+
+def parse(moment: str) -> datetime:
+    """As utcnow() counts: UTC without saying so"""
+    parsed = datetime.fromisoformat(moment)
+    return parsed.astimezone(UTC).replace(tzinfo=None) if parsed.tzinfo else parsed
 
 
 class ConnectTest(unittest.TestCase):
@@ -47,16 +56,16 @@ class ConnectTest(unittest.TestCase):
         }
         return (client or self.alex).post("/v1/connect", json=body)
 
-    def code_of(self, **fields) -> str:
-        response = self.ask(**fields)
+    def code_of(self, client=None, **fields) -> str:
+        response = self.ask(client, **fields)
         self.assertEqual(response.status_code, 200, response.text)
         return parse_qs(urlsplit(response.json()["redirect_to"]).fragment)["code"][0]
 
     def collect(self, one_time: str, verifier: str = VERIFIER):
         return self.server.post("/v1/connect/token", json={"code": one_time, "code_verifier": verifier})
 
-    def connected(self, **fields) -> dict:
-        response = self.collect(self.code_of(**fields))
+    def connected(self, client=None, **fields) -> dict:
+        response = self.collect(self.code_of(client, **fields))
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
@@ -177,6 +186,82 @@ class ConnectTest(unittest.TestCase):
         self.assertEqual(self.call(other, "GET", "/v1/today").status_code, 200)
         self.connected()
 
+    # --- Inviting on behalf of the overview -----------------------------------
+
+    def admin(self):
+        self.env.create_user("kim", role="admin")
+        return self.env.client("kim")
+
+    def invite(self, token: str):
+        return self.call(token, "POST", "/v1/connect/invitations")
+
+    def accept(self, client, token: str, username: str):
+        body = {"token": token, "username": username, "password": PASSWORD}
+        return client.post("/v1/invitations/accept", json=body)
+
+    def test_it_lets_somebody_in(self):
+        kim = self.admin()
+        key = self.connected(kim, scopes=["read", "checkin", "invite"])
+        self.assertEqual(key["scopes"], ["read", "checkin", "invite"])
+        self.assertEqual(kim.get("/v1/account/tokens").json()[0]["scopes"], ["read", "checkin", "invite"])
+        made = self.invite(key["token"])
+        self.assertEqual(made.status_code, 201, made.text)
+        self.assertEqual(set(made.json()), {"token", "expires_at"})
+        left = parse(made.json()["expires_at"]) - utcnow()
+        self.assertTrue(timedelta(minutes=29) < left <= timedelta(minutes=30), left)
+        mia = self.env.client(None)
+        joined = self.accept(mia, made.json()["token"], "mia")
+        self.assertEqual(joined.status_code, 200, joined.text)
+        self.assertEqual(mia.get("/v1/auth/me").json()["role"], "user")
+        # For one person
+        self.assertEqual(self.accept(self.env.client(None), made.json()["token"], "ben").status_code, 404)
+        # …who connects with the ordinary confirmation, and does not get to invite in turn
+        self.assertEqual(self.connected(mia, scopes=["read", "invite"])["scopes"], ["read"])
+        with self.env.SessionLocal() as db:
+            events = [event for (event,) in db.query(AuditEvent.event)]
+        self.assertEqual(events.count("token.invited"), 1)
+
+    def test_only_an_admin_can_allow_it(self):
+        self.assertEqual(self.ask(scopes=["invite"]).status_code, 422)
+        self.assertEqual(self.connected(scopes=["checkin", "invite"])["scopes"], ["checkin"])
+
+    def test_the_link_is_gone_after_half_an_hour(self):
+        made = self.invite(self.connected(self.admin(), scopes=["invite"])["token"]).json()
+        with self.env.SessionLocal() as db:
+            db.query(Invitation).update({"expires_at": utcnow()})
+            db.commit()
+        self.assertEqual(self.accept(self.env.client(None), made["token"], "mia").status_code, 404)
+
+    def test_who_is_no_admin_any_more_does_not_invite_through_an_old_key(self):
+        token = self.connected(self.admin(), scopes=["read", "invite"])["token"]
+        with self.env.SessionLocal() as db:
+            db.query(User).filter_by(username="kim").update({"role": "user"})
+            db.commit()
+        response = self.invite(token)
+        self.assertEqual((response.status_code, code(response)), (403, "auth.forbidden"))
+        # What it may read stays
+        self.assertEqual(self.call(token, "GET", "/v1/today").status_code, 200)
+
+    def test_other_keys_and_sessions_do_not_invite(self):
+        kim = self.admin()
+        response = self.invite(self.connected(kim)["token"])
+        self.assertEqual((response.status_code, code(response)), (403, "token.missing_scope"))
+        response = kim.post("/v1/connect/invitations")
+        self.assertEqual((response.status_code, code(response)), (404, "token.not_found"))
+        # Not to be had by hand either
+        body = {"label": "Mine", "scopes": ["invite"]}
+        self.assertEqual(kim.post("/v1/account/tokens", json=body).status_code, 422)
+
+    def test_only_so_many_invitations_a_day(self):
+        kim = self.admin()
+        token = self.connected(kim, scopes=["invite"])["token"]
+        for _ in range(INVITATIONS_PER_DAY):
+            self.assertEqual(self.invite(token).status_code, 201)
+        response = self.invite(token)
+        self.assertEqual((response.status_code, code(response)), (429, "auth.rate_limited"))
+        # Each key counts for itself
+        self.assertEqual(self.invite(self.connected(kim, scopes=["invite"])["token"]).status_code, 201)
+
     def test_nothing_without_a_configured_overview(self):
         with mock.patch.dict("os.environ", {"VORZIMMA_URL": ""}):
             response = self.ask()
@@ -184,8 +269,11 @@ class ConnectTest(unittest.TestCase):
             self.assertEqual(self.collect("x" * 43).status_code, 404)
 
     def test_not_in_the_demo(self):
+        token = self.connected(self.admin(), scopes=["invite"])["token"]
         with mock.patch.dict("os.environ", {"DEMO_MODE": "true"}):
             response = self.ask()
+            self.assertEqual((response.status_code, code(response)), (403, "demo.not_allowed"))
+            response = self.invite(token)
         self.assertEqual((response.status_code, code(response)), (403, "demo.not_allowed"))
 
 

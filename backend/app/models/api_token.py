@@ -9,7 +9,10 @@ from app.models.user import User
 
 SCOPE_READ = "read"
 SCOPE_CHECKIN = "checkin"
-SCOPES = (SCOPE_READ, SCOPE_CHECKIN)
+# Making a one-time link for somebody the overview invites (connect_service.invite). Only for a
+# connection with the household's overview, no key made by hand, and only from an admin
+SCOPE_INVITE = "invite"
+SCOPES = (SCOPE_READ, SCOPE_CHECKIN, SCOPE_INVITE)
 
 # Which habits a token may see and check off; no rows = all habits of its owner
 api_token_habits = Table(
@@ -21,7 +24,8 @@ api_token_habits = Table(
 
 
 class ApiToken(Base):
-    """Personal API key: reads and/or checks off for its owner, never more (see token_service).
+    """Personal API key: reads and/or checks off for its owner, and with "invite" lets somebody in;
+    never more (see token_service).
 
     The iOS shortcut keys of 0.3–0.9 became tokens with scope "checkin" for exactly one habit.
     """

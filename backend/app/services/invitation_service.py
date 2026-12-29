@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import get_invite_expiry_days, get_public_url
 from app.errors import AppError
 from app.models.invitation import PURPOSE_PASSWORD_RESET, PURPOSE_SIGNUP, Invitation
-from app.models.user import User, UserSession
+from app.models.user import ROLE_USER, User, UserSession
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.invitation import InvitationAccept, InvitationCreated, InvitationInfo, InvitationRead
 from app.services import audit_service
@@ -57,6 +57,18 @@ class InvitationService:
             now,
         )
 
+    def create_for_connection(self, admin: User, note: str, valid_for: timedelta) -> tuple[str, datetime]:
+        """A link the overview's server fetches for somebody on their way here (connect_service.invite)."""
+        now = utcnow()
+        invitation = Invitation(
+            purpose=PURPOSE_SIGNUP,
+            role=ROLE_USER,
+            note=note,
+            created_by_user_id=admin.id,
+            expires_at=now + valid_for,
+        )
+        return self._store(invitation, now), invitation.expires_at
+
     def create_password_reset(self, admin: User, target: User) -> InvitationCreated:
         if not target.is_active:
             raise AppError(409, "admin.user_inactive", "Reactivate the account first")
@@ -83,6 +95,16 @@ class InvitationService:
         )
 
     def _create(self, invitation: Invitation, now: datetime) -> InvitationCreated:
+        token = self._store(invitation, now)
+        return InvitationCreated(
+            id=invitation.id,
+            purpose=invitation.purpose,
+            url=f"{get_public_url()}/invite#{token}",
+            expires_at=invitation.expires_at,
+        )
+
+    def _store(self, invitation: Invitation, now: datetime) -> str:
+        """Saves the link and returns its token, which is known only now."""
         self.db.execute(
             delete(Invitation).where(
                 or_(Invitation.used_at.is_not(None), Invitation.expires_at <= now),
@@ -94,12 +116,7 @@ class InvitationService:
         self.db.add(invitation)
         self.db.commit()
         self.db.refresh(invitation)
-        return InvitationCreated(
-            id=invitation.id,
-            purpose=invitation.purpose,
-            url=f"{get_public_url()}/invite#{token}",
-            expires_at=invitation.expires_at,
-        )
+        return token
 
     def list_open(self) -> list[InvitationRead]:
         now = utcnow()

@@ -12,6 +12,13 @@ import { useErrorText, useT } from '../i18n/context';
 import { codeMessage } from '../i18n/core';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { OidcButton } from '../components/account/OidcButton';
+import { loginReturnPath } from '../lib/oidc';
+
+/** Back to the page that asked for the login; a one-time link has done its part by then. */
+function returnTo(): string {
+  const { pathname } = window.location;
+  return pathname === '/invite' || pathname === '/login' ? '/' : loginReturnPath(pathname);
+}
 
 export function LoginPage({ error }: { error?: string } = {}) {
   const queryClient = useQueryClient();
@@ -96,7 +103,7 @@ export function LoginPage({ error }: { error?: string } = {}) {
             <OidcButton
               action="signIn"
               path="/v1/auth/oidc/start"
-              body={() => ({ purpose: 'login' })}
+              body={() => ({ purpose: 'login', return_to: returnTo() })}
               primary={!passwordLogin}
             />
           </>

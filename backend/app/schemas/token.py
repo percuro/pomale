@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# What a key made by hand can have
 ScopeLiteral = Literal["read", "checkin"]
 
 
@@ -18,7 +19,8 @@ class TokenCreate(BaseModel):
 class TokenRead(BaseModel):
     id: int
     label: str
-    scopes: list[ScopeLiteral]
+    # "invite" only comes with a connection (connect_service)
+    scopes: list[Literal["read", "checkin", "invite"]]
     # Empty: all habits
     habit_ids: list[int]
     created_at: datetime

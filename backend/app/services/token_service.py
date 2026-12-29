@@ -1,4 +1,5 @@
-"""Personal API tokens: a bearer key that may read and/or check off for its owner, nothing else.
+"""Personal API tokens: a bearer key that may read and/or check off for its owner, and with the
+scope "invite" make a one-time link for a new account; nothing else.
 
 Deny by default: a token only reaches the routes in TOKEN_ROUTES, with the scope given there.
 Account, devices, tokens and administration are never reachable with a token, and every route
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_CHECKIN, SCOPE_READ, SCOPES, ApiToken
+from app.models.api_token import SCOPE_CHECKIN, SCOPE_INVITE, SCOPE_READ, SCOPES, ApiToken
 from app.models.habit import Habit
 from app.models.user import User
 from app.schemas.token import TokenRead
@@ -50,6 +51,8 @@ TOKEN_ROUTES: dict[tuple[str, str], str] = {
     ("PUT", "/v1/habits/{habit_id}/days/{day}"): SCOPE_CHECKIN,
     ("PUT", "/v1/habits/{habit_id}/days/{day}/note"): SCOPE_CHECKIN,
     ("PUT", "/v1/habits/{habit_id}/days/today"): SCOPE_CHECKIN,
+    # Only as long as the key's owner may invite here themselves (connect_service.invite)
+    ("POST", "/v1/connect/invitations"): SCOPE_INVITE,
     # A key can end itself: the overview does it when the person disconnects there (connect_service)
     ("DELETE", "/v1/connect/token"): ANY_SCOPE,
 }

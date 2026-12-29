@@ -214,7 +214,8 @@ export interface Meta {
   vorzimma_url?: string | null;
 }
 
-export type TokenScope = 'read' | 'checkin';
+/** 'invite' only comes with a connection to vorzimma, no key made by hand has it */
+export type TokenScope = 'read' | 'checkin' | 'invite';
 
 /** A personal API key; the key itself is only shown once, when it is created */
 export interface ApiToken {

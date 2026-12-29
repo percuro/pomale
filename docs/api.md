@@ -22,6 +22,7 @@ vorzimma, the household's overview, gets its key without copying: see [Connectin
 |---|---|---|
 | Read ("Lesen") | `read` | `GET /api/v1/today`, `/api/v1/days`, `/api/v1/habits`, `/api/v1/groups`, `/api/v1/pauses`, `/api/v1/history`, `/api/v1/export.csv`, `/api/v1/export.json` |
 | Check off ("Abhaken") | `checkin` | `PUT /api/v1/habits/{id}/days/{date}`, `PUT /api/v1/habits/{id}/days/{date}/note`, `PUT /api/v1/habits/{id}/days/today` |
+| Invite people here ("Hierher einladen") | `invite` | `POST /api/v1/connect/invitations`; only by [connecting](#inviting-somebody-from-there), no key made by hand has it |
 
 Nothing else is reachable with a key: not the account, its sessions, devices or keys, not creating or changing habits, groups or pauses, not the administration. Such requests get `403` with `code` `token.not_allowed`; a missing permission gives `token.missing_scope`.
 
@@ -141,11 +142,27 @@ curl -X POST https://habits.example.org/api/v1/connect/token -H "Content-Type: a
 
 A wrong secret uses the code up. Scopes this version does not know are left out. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side. Connecting is there for vorzimma, which keeps up with it; it is not part of the stability promise yet.
 
+### Inviting somebody from there
+
+From 1.7.0. An admin of the instance can let vorzimma give others an account here: then one invitation, made there, is enough for all the apps of the household.
+
+1. The start page also asks for `invite`. pomale says so in words, and only to an admin of the instance; for everybody else the scope is left out of the answer.
+2. When the invited person gets to pomale, the start page's server fetches a one-time link for them with the admin's key. It makes an ordinary account and is valid for half an hour:
+
+```bash
+curl -X POST https://habits.example.org/api/v1/connect/invitations -H "Authorization: Bearer pm_…"
+# 201 {"token": "…", "expires_at": "2026-12-29T10:30:00Z"}
+```
+
+3. It opens `/connect` for them as above, with `&invite=<token>` and, if it likes, `&name=…&username=…` as suggestions. pomale shows one page: what the start page may do, and one button that makes the account (with the login provider or a password) and connects. Somebody with an account connects with that one, and the link stays unused.
+
+Nobody sees anything of the other: whoever comes in this way starts with an empty account of their own. At most 20 links a day for each key. It stops working as soon as the owner of the key is no admin of the instance any more, or the key is revoked; what it made stands in the log of the administration.
+
 ## Stability
 
 From 1.0 on, pomale follows [Semantic Versioning](https://semver.org/) for everything you can build on. **Stable until 2.0** are:
 
-- **The API you can reach with a key:** all operations in the table [above](#what-a-key-may-do), and `GET /api/health`. They are marked `x-pomale-stability: stable` in the API description.
+- **The API you can reach with a key:** all operations for `read` and `checkin` in the table [above](#what-a-key-may-do), and `GET /api/health`. They are marked `x-pomale-stability: stable` in the API description.
 - **The error format** `{"detail": "…", "code": "…"}` and the codes [below](#errors).
 - **The settings** in [configuration](configuration.md): names, meaning and defaults.
 - **The JSON export** `pomale-export` version 1, and the CSV export's columns and values.
@@ -172,9 +189,10 @@ Every error is JSON with a `code` that stays the same, and an English `detail` t
 | 400 | `connect.code_invalid` | Wrong, used or expired code, or the wrong secret for it: start again |
 | 401 | `token.invalid` | The key is unknown, expired or revoked |
 | 403 | `token.not_allowed` | A key cannot reach this operation |
-| 403 | `token.missing_scope` | The key lacks the scope (`read` or `checkin`) |
+| 403 | `token.missing_scope` | The key lacks the scope (`read`, `checkin` or `invite`) |
 | 403 | `token.all_habits_needed` | This operation needs a key for all habits |
 | 403 | `token.habit_not_allowed` | The key is limited to other habits |
+| 403 | `auth.forbidden` | Only an admin of the instance can invite: the owner of the key is none (any more) |
 | 404 | `habit.not_found` | No such habit in this account |
 | 404 | `connect.off` | `VORZIMMA_URL` is not set |
 | 409 | `habit.archived` | The habit is archived (shortcut) |
@@ -188,7 +206,7 @@ Every error is JSON with a `code` that stays the same, and an English `detail` t
 | 422 | `shortcut.done_only` | `PUT …/days/today` only checks off, it does not undo |
 | 422 | `range.end_before_start` | `to` is before `from` |
 | 422 | `range.too_long` | The range is too long; the limit is in `max_days` |
-| 429 | `auth.rate_limited` | Too many wrong keys from this address (valid ones go on); wait for `Retry-After` seconds |
+| 429 | `auth.rate_limited` | Too many wrong keys from this address (valid ones go on), or more than 20 invitations in a day with this key; wait for `Retry-After` seconds |
 | 503 | `health.database_unavailable` | The database cannot be reached |
 | any | `http.<status>` | Other errors of the web server, e.g. `http.404` for an unknown path |
 
