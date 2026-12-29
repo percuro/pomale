@@ -969,7 +969,7 @@
     },
     "type": "object",
     "title": "CheckinUpdate",
-    "description": "Set the state of a day: `done`, or `value` for quantity goals (never both).\n\n`done` on a quantity goal sets the value to the target (true) or 0 (false)."
+    "description": "Set the state of a day: `done`, or `value` for quantity goals (never both).\n\n`done` on a quantity goal sets the value to the target (true) or 0 (false); on a limit true\nmeans all that it allows."
    },
    "ConnectExchange": {
     "properties": {
@@ -1065,7 +1065,7 @@
      "done": {
       "type": "boolean",
       "title": "Done",
-      "description": "days and weekly goals: checked off; quantity goals: target reached"
+      "description": "days and weekly goals: checked off; quantity goals: target reached or limit kept"
      },
      "version": {
       "type": "integer",
@@ -1092,6 +1092,12 @@
       ],
       "title": "Target",
       "description": "quantity: per day; weekly goal: this week's target, reduced for pauses"
+     },
+     "at_most": {
+      "type": "boolean",
+      "title": "At Most",
+      "description": "Quantity goals only: `target` is a limit, not something to reach. Such a day is `done` as long as the limit is kept, also without an entry, and `open` once it is passed; today does not count in a quota yet",
+      "default": false
      },
      "paused": {
       "type": "boolean",
@@ -1135,7 +1141,7 @@
      "note"
     ],
     "title": "DayRead",
-    "description": "One day of one habit. goal_type, target, planned, paused, done and value are the raw\ninput of the evaluation (day_service.evaluate), so clients can re-evaluate offline changes."
+    "description": "One day of one habit. goal_type, target, at_most, planned, paused, done and value are the raw\ninput of the evaluation (day_service.evaluate), so clients can re-evaluate offline changes."
    },
    "DaysRead": {
     "properties": {
@@ -1173,6 +1179,19 @@
       },
       "type": "array",
       "title": "Habits"
+     },
+     "quiet_since": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quiet Since",
+      "description": "Set when the range contains today and at least 14 days without any entry lie behind the account (pauses for all habits not counted): the first of these days. null for keys limited to certain habits"
      }
     },
     "type": "object",
@@ -1495,6 +1514,11 @@
        }
       ],
       "title": "Target"
+     },
+     "at_most": {
+      "type": "boolean",
+      "title": "At Most",
+      "default": false
      }
     },
     "type": "object",
@@ -1584,6 +1608,12 @@
        }
       ],
       "title": "Target"
+     },
+     "at_most": {
+      "type": "boolean",
+      "title": "At Most",
+      "description": "Quantity goals only: `target` is a limit, not something to reach. Such a day is `done` as long as the limit is kept, also without an entry, and `open` once it is passed; today does not count in a quota yet",
+      "default": false
      },
      "unit": {
       "anyOf": [
@@ -1721,6 +1751,12 @@
       ],
       "title": "Target",
       "description": "`weekly_count`: times per week; `quantity`: amount per day; null for `days`"
+     },
+     "at_most": {
+      "type": "boolean",
+      "title": "At Most",
+      "description": "Quantity goals only: `target` is a limit, not something to reach. Such a day is `done` as long as the limit is kept, also without an entry, and `open` once it is passed; today does not count in a quota yet",
+      "default": false
      },
      "unit": {
       "anyOf": [
@@ -1896,6 +1932,12 @@
        }
       ],
       "title": "Target"
+     },
+     "at_most": {
+      "type": "boolean",
+      "title": "At Most",
+      "description": "Quantity goals only: `target` is a limit, not something to reach. Such a day is `done` as long as the limit is kept, also without an entry, and `open` once it is passed; today does not count in a quota yet",
+      "default": false
      },
      "unit": {
       "anyOf": [
@@ -2185,6 +2227,12 @@
       ],
       "title": "Target",
       "description": "`weekly_count`: times per week; `quantity`: amount per day; null for `days`"
+     },
+     "at_most": {
+      "type": "boolean",
+      "title": "At Most",
+      "description": "Quantity goals only: `target` is a limit, not something to reach. Such a day is `done` as long as the limit is kept, also without an entry, and `open` once it is passed; today does not count in a quota yet",
+      "default": false
      }
     },
     "type": "object",
@@ -2491,7 +2539,7 @@
      "last_days"
     ],
     "title": "TodayRead",
-    "description": "What is still open today, for shortcuts, widgets and home automation."
+    "description": "What is still open today, for shortcuts, widgets and home automation. Limits (\"at most 2 coffees\")\nask for nothing and are left out."
    },
    "ValidationError": {
     "properties": {

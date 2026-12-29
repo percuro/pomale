@@ -27,10 +27,12 @@ Every plan has an effective date and a goal type. Changing the type or the targe
 | `days` | read on Mon–Fri | it is checked off | done of due planned days ("4 of 5") |
 | `weekly_count` | run 3× a week | it is checked off; the first 3 check-ins of a week count, more are "extra" | check-ins of the weekly target, week by week |
 | `quantity` | 8 glasses of water a day | the amount reaches the target; below it the day is "partly done" | done of due planned days |
+| `quantity` with `at_most` | at most 2 coffees a day | the amount does not pass the target, also without an entry; past it the day is open and shown as "over the limit" | days kept of due planned days |
 
 Details that keep the numbers honest:
 
 - **Today counts once it is done.** For days and quantity goals, planned days before today are due; today only joins the quota once it is done. For weekly goals a finished week is due in full, the running week only counts what is already done.
+- **A limit is decided when its day is over.** Until then it is "within the limit so far" and in no quota, and it is not among what is still open: there is nothing to do for it. That is also why it does not remind.
 - **Weeks start on Monday.** A weekly goal uses the target of the plan in effect at the end of the week (in the running week: today). In a week with fewer active days – the first week, or one with pauses – the target shrinks: `round(target × active days / 7)`, at least 1 while a day is left. A 3× goal started on a Wednesday asks for 2 that week.
 - **Pauses** (holiday, illness) take days out: they are not due, also when entered afterwards. Checking off a paused day is allowed and counts as extra.
 - **Past days of a weekly goal are never "missed"**; only the week as a whole has a target.

@@ -9,6 +9,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 import { useErrorText, useI18n } from '../i18n/context';
 import type { Translate } from '../i18n/core';
 import type { Day, HabitDays } from '../lib/types';
+import { stateText, undecided } from '../lib/limits';
 import { dayPebble } from '../lib/pebbles';
 import { weekFigures, type WeekFigures } from '../lib/week-figures';
 import { setDay, useDays } from '../hooks/useDays';
@@ -75,10 +76,10 @@ export function WeekPage() {
 
   const cellLabel = (habit: HabitDays, day: Day, c: number) => {
     const dayText = `${format.weekdayLong(c)} ${format.shortDate(day.date)}`;
-    const state = t(`state.${day.state}`);
+    const state = t(stateText(day, today));
     const base =
       day.goal_type === 'quantity' && day.state !== 'future'
-        ? t('week.cellValue', { habit: habit.name, day: dayText, value: day.value ?? 0, target: day.target ?? 1, state })
+        ? t(day.at_most ? 'week.cellLimit' : 'week.cellValue', { habit: habit.name, day: dayText, value: day.value ?? 0, target: day.target ?? 1, state })
         : t('week.cellLabel', { habit: habit.name, day: dayText, state });
     return (
       base +
@@ -135,7 +136,7 @@ export function WeekPage() {
       {days.isError && !days.data && <p role="alert" className="error">{errorText(days.error)}</p>}
       {days.isSuccess && habits.length === 0 && (
         <p className="empty">
-          {t('week.empty')} <Link to="/habits?open=new">{t('today.createHabit')}</Link>
+          {t('week.empty')} <Link to="/habits">{t('today.createHabit')}</Link>
         </p>
       )}
 
@@ -193,13 +194,13 @@ export function WeekPage() {
                           aria-label={cellLabel(habit, day, c)}
                           title={
                             (day.pending
-                              ? t('week.cellPendingTitle', { state: t(`state.${day.state}`) })
-                              : t(`state.${day.state}`)) + (day.note ? ` – ${day.note}` : '')
+                              ? t('week.cellPendingTitle', { state: t(stateText(day, today)) })
+                              : t(stateText(day, today))) + (day.note ? ` – ${day.note}` : '')
                           }
                           onFocus={() => setActive([r, c])}
                           onClick={() => toggle(habit, day)}
                         >
-                          <Pebble pebble={dayPebble(day, day.target)} seed={habit.id + c} rises={day.goal_type === 'quantity'} />
+                          <Pebble pebble={dayPebble(day, day.target, undecided(day, today))} seed={habit.id + c} rises={day.goal_type === 'quantity'} />
                         </button>
                       </span>
                     ))}
@@ -243,6 +244,7 @@ export function WeekPage() {
           date={amountFor.day.date}
           value={amountFor.day.value ?? 0}
           target={amountFor.day.target ?? 1}
+          atMost={amountFor.day.at_most}
           unit={amountFor.habit.unit}
           onSave={(value) => setDay(amountFor.habit.id, amountFor.day.date, { value }, amountFor.day.version)}
           onClose={() => setAmountFor(null)}

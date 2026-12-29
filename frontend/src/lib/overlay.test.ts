@@ -121,6 +121,20 @@ describe('overlay', () => {
     expect(overlay(data, [op('2026-11-25', true)], '2026-11-25').habits[0].days[2].value).toBe(8);
   });
 
+  it('reads an amount with a limit the other way round', () => {
+    const data = fullWeek({ goal_type: 'quantity', target: 2, at_most: true }, () => ({ goal_type: 'quantity', target: 2, at_most: true, value: 0, done: true, state: 'done' }));
+    const kept = overlay(data, [op('2026-11-25', true, 2)], '2026-11-25').habits[0];
+    expect(kept.days[2]).toMatchObject({ state: 'done', value: 2, done: true });
+    const passed = overlay(data, [op('2026-11-25', true, 3)], '2026-11-25').habits[0];
+    expect(passed.days[2]).toMatchObject({ state: 'open', value: 3, done: false });
+  });
+
+  it('leaves nothing open today of a habit that was put away', () => {
+    const states = (archived: boolean) => overlay(fullWeek({ archived }, () => ({})), [], '2026-11-25').habits[0].days.slice(1, 3).map((d) => d.state);
+    expect(states(false)).toEqual(['open', 'open']);
+    expect(states(true)).toEqual(['open', 'not_planned']);
+  });
+
   it('recomputes the weekly progress with pending check-ins', () => {
     const data = fullWeek(
       { goal_type: 'weekly_count', target: 2, week: { done: 1, target: 2 } },

@@ -16,6 +16,8 @@ export function useHabits() {
 export interface Goal {
   goal_type: GoalType;
   target: number | null;
+  /** quantity only: the target is a limit */
+  at_most: boolean;
   weekdays: number;
 }
 

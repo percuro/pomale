@@ -83,6 +83,86 @@ class Habits2ApiTest(unittest.TestCase):
         today = days["days"][2]
         self.assertEqual((today["goal_type"], today["target"], today["value"]), ("quantity", 8, 8))
 
+    # Limits: "at most 2"
+
+    def test_a_limit_is_kept_until_it_is_passed(self):
+        habit = self.create(name="Coffee", goal_type="quantity", target=2, at_most=True, start_on="2026-11-23")
+        self.assertEqual((habit["goal_type"], habit["target"], habit["at_most"]), ("quantity", 2, True))
+        self.assertTrue(habit["schedules"][0]["at_most"])
+        self.assertEqual(self.put_day(habit["id"], "2026-11-24", value=3).json()["state"], "open")
+        today = self.put_day(habit["id"], "2026-11-25", value=1).json()
+        self.assertEqual((today["state"], today["done"], today["value"]), ("done", True, 1))
+        days = self.habit_days(habit["id"])
+        self.assertTrue(days["at_most"] and days["days"][0]["at_most"])
+        # Monday without an entry was kept, Tuesday was not, today does not count yet
+        self.assertEqual([d["state"] for d in days["days"]][:4], ["done", "open", "done", "future"])
+        self.assertEqual(days["quota"], {"done": 1, "due": 2})
+        history = self.client.get("/v1/history", params={"habit_id": habit["id"]}).json()["habits"][0]
+        self.assertEqual((history["at_most"], history["quota"]), (True, {"done": 1, "due": 2}))
+
+    def test_done_on_a_limit_means_all_it_allows(self):
+        two = self.create(name="Coffee", goal_type="quantity", target=2, at_most=True)
+        none = self.create(name="Cigarettes", goal_type="quantity", target=0, at_most=True)
+        self.assertEqual(self.put_day(two["id"], "2026-11-25", done=True).json()["value"], 2)
+        self.assertEqual(self.put_day(none["id"], "2026-11-25", done=True).json()["value"], 0)
+        self.assertEqual(self.put_day(none["id"], "2026-11-25", value=1).json()["state"], "open")
+        self.assertEqual(self.put_day(none["id"], "2026-11-25", done=False).json()["state"], "done")
+
+    def test_only_an_amount_can_be_a_limit(self):
+        for body in (
+            {"at_most": True},
+            {"goal_type": "weekly_count", "target": 3, "at_most": True},
+            {"goal_type": "quantity", "at_most": True},
+            {"goal_type": "quantity", "target": -1, "at_most": True},
+        ):
+            with self.subTest(body=body):
+                self.assertEqual(self.client.post("/v1/habits", json={"name": "x", **body}).status_code, 422)
+        habit = self.create()
+        response = self.client.put(f"/v1/habits/{habit['id']}/schedule", json={"weekdays": 1, "at_most": True})
+        self.assertEqual(response.status_code, 422)
+
+    def test_other_days_archive_and_return_keep_the_limit(self):
+        habit = self.create(name="Sweets", goal_type="quantity", target=0, at_most=True)
+        url = f"/v1/habits/{habit['id']}"
+        weekdays = self.client.put(f"{url}/schedule", json={"weekdays": 31}).json()
+        self.assertEqual((weekdays["weekdays"], weekdays["target"], weekdays["at_most"]), (31, 0, True))
+        self.assertTrue(self.client.post(f"{url}/archive").json()["at_most"])
+        self.assertTrue(self.client.post(f"{url}/unarchive").json()["at_most"])
+        reach = self.client.put(f"{url}/schedule", json={"goal_type": "quantity", "target": 3}).json()
+        self.assertEqual((reach["target"], reach["at_most"]), (3, False))
+
+    # Back after a while
+
+    def quiet_since(self, **params):
+        return self.client.get("/v1/days", params=params).json()["quiet_since"]
+
+    def test_quiet_since_the_day_after_the_last_entry(self):
+        habit = self.create(start_on="2026-10-01")
+        # Never anything entered: since the start
+        self.assertEqual(self.quiet_since(), "2026-10-01")
+        self.put_day(habit["id"], "2026-11-10", done=True)
+        self.assertEqual(self.quiet_since(), "2026-11-11")  # fourteen days up to yesterday
+        # Checking off something today does not take the welcome away
+        self.put_day(habit["id"], "2026-11-25", done=True)
+        self.assertEqual(self.quiet_since(), "2026-11-11")
+        # Another week says nothing
+        self.assertIsNone(self.quiet_since(**{"from": "2026-11-16", "to": "2026-11-22"}))
+        self.put_day(habit["id"], "2026-11-11", done=True)
+        self.assertIsNone(self.quiet_since())
+
+    def test_quiet_since_leaves_out_pauses_limits_and_new_habits(self):
+        self.create(name="Coffee", goal_type="quantity", target=2, at_most=True, start_on="2026-10-01")
+        self.create(name="New", start_on="2026-11-25")
+        self.assertIsNone(self.quiet_since())
+        habit = self.create(start_on="2026-10-01")
+        pause = {"start_on": "2026-10-01", "end_on": "2026-11-11"}
+        self.client.post("/v1/pauses", json={**pause, "habit_id": habit["id"]})
+        self.assertEqual(self.quiet_since(), "2026-10-01")
+        self.client.post("/v1/pauses", json=pause)
+        self.assertIsNone(self.quiet_since())
+        self.client.post(f"/v1/habits/{habit['id']}/archive")
+        self.assertIsNone(self.quiet_since())
+
     def test_value_and_done_rules(self):
         days_habit = self.create()
         quantity = self.create(goal_type="quantity", target=4)

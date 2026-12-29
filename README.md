@@ -19,9 +19,9 @@ More pictures, also in dark mode: [docs/screenshots.md](docs/screenshots.md).
 
 - **Today view:** one tap marks a habit done, "undo" sits right next to it, and the row never jumps away.
 - **Week view:** habits × days, fully keyboard-operable, with an honest quota like "4 of 5 due days" instead of a streak.
-- **Goals:** on chosen weekdays, "3× a week, any day", or an amount per day ("8 glasses") with − and +. Plan changes take effect from a date, so past weeks keep their numbers. Not planned, open and done are different states; extra check-ins never hurt the quota.
+- **Goals:** on chosen weekdays, "3× a week, any day", an amount per day ("8 glasses") with − and +, or a limit ("at most 2 coffees"). Plan changes take effect from a date, so past weeks keep their numbers. Not planned, open and done are different states; extra check-ins never hurt the quota.
 - **Night owls welcome:** your day can end at 1, 2 … 6 a.m. instead of midnight, so a habit done at 00:30 still counts for the day you were living.
-- **Pauses** for holidays or illness, also entered afterwards: paused days are not due.
+- **Pauses** for holidays or illness, also entered afterwards, or just for today from its row: paused days are not due. After two weeks away, pomale offers to enter them as one.
 - **History:** quota per period, a 12-week trend and a month calendar – no streaks to lose.
 - **Groups, colours and drag-to-sort** (with a keyboard alternative), and an optional note per habit and day.
 - **Reminders:** up to three times per habit, sent only if the habit is still open – on iPhone (home-screen app, iOS 16.4+), Android and desktop browsers, with a "Done" button where the system shows one. End-to-end encrypted, no extra service.

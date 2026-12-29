@@ -12,6 +12,8 @@ export interface RawDay {
   goal_type: GoalType;
   /** quantity: per day; weekly_count: this week's target; days: null */
   target: number | null;
+  /** quantity: the target is a limit that is kept until it is passed */
+  at_most?: boolean;
   /** due (days, quantity) or counting toward the week (weekly_count); false on paused days */
   planned: boolean;
   paused: boolean;
@@ -47,6 +49,12 @@ function stateOf(day: RawDay, today: string, counted: number, weekChecked: numbe
     if (day.planned && day.date === today && weekChecked < target) return ['open', false, false];
     // past days without a check-in are never "missed" for weekly goals
     return ['not_planned', false, false];
+  }
+  if (day.at_most) {
+    // Kept until it is passed, also without any entry. A day it does not apply to says nothing
+    if (!day.planned) return [day.paused ? 'paused' : 'not_planned', false, false];
+    const within = day.value <= (day.target ?? 0);
+    return [within ? 'done' : 'open', within, false];
   }
   if (day.goal_type === 'quantity') {
     const reached = day.target !== null && day.value >= day.target;
@@ -90,8 +98,10 @@ export function evaluate(days: RawDay[], today: string, start: string, end: stri
       if (day.date >= start && day.date <= end) {
         result.push({ date: day.date, state, done });
         if (day.goal_type !== 'weekly_count' && day.planned && day.date <= today) {
-          if (day.date < today || done) weekDue += 1;
-          if (done) weekDone += 1;
+          // Whether a limit was kept is only known once the day is over
+          const decided = day.date < today || (done && !day.at_most);
+          if (decided) weekDue += 1;
+          if (decided && done) weekDone += 1;
         }
       }
     }

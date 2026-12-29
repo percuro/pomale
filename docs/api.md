@@ -4,7 +4,7 @@ The web app talks to pomale through a JSON API under `/api`. With a personal **A
 
 ## API keys
 
-"Account" ("Konto") → **API keys** ("API-Schlüssel"): give the key a name, choose what it may do and, if you like, which habits and for how long. The key (`pm_…`) is shown **once**; only a hash of it is stored. Revoke it on the same page at any time. An account can have 50 active keys.
+"Profile" ("Profil") → **API keys** ("API-Schlüssel"): give the key a name, choose what it may do and, if you like, which habits and for how long. The key (`pm_…`) is shown **once**; only a hash of it is stored. Revoke it on the same page at any time. An account can have 50 active keys.
 
 Send it as a header:
 
@@ -66,6 +66,8 @@ curl -H "Authorization: Bearer pm_…" https://habits.example.org/api/v1/today
 
 `message` is in the account's language (else the `Accept-Language` of the request). "Today" is the account's day, including its time zone and day end.
 
+Limits ("at most 2 coffees", from 1.7.0) are not in this answer: they ask for nothing. They are in `/api/v1/habits` and `/api/v1/days` as quantity goals with `at_most: true`; such a day is `done` as long as the limit is kept, also without an entry, and `open` once it is passed.
+
 `last_days` (from 1.3.0) are the seven days up to today, the oldest first: how many habits were due on each and how many of them were done, enough for a small chart of the week. The last entry is today. A weekly goal counts on the days it was still open or was done on; what was paused or not planned does not count.
 
 Check off a habit for a given day (needs `checkin`); quantity goals take `value` instead of `done`:
@@ -126,7 +128,7 @@ Every operation carries `x-pomale-stability`: `stable` or `internal` (see below)
 
 ## Connecting vorzimma
 
-From 1.6.0. With `VORZIMMA_URL` set, vorzimma can ask for its key itself instead of having one copied over. The person starts in vorzimma, pomale opens and says in words what vorzimma may do; one tap later both are connected. The key is an ordinary one: listed under "Account" → **API keys** with the host of `VORZIMMA_URL`, for all habits of the account (also those created later), revoked there or in vorzimma.
+From 1.6.0. With `VORZIMMA_URL` set, vorzimma can ask for its key itself instead of having one copied over. The person starts in vorzimma, pomale opens and says in words what vorzimma may do; one tap later both are connected. The key is an ordinary one: listed under "Profile" → **API keys** with the host of `VORZIMMA_URL`, for all habits of the account (also those created later), revoked there or in vorzimma.
 
 How it works, for the curious and for other start pages:
 
@@ -214,9 +216,9 @@ Operations of the web app have further codes; they are internal.
 
 ## Export and import
 
-"Account" → **Your data** ("Deine Daten"):
+"Profile" → **Your data** ("Deine Daten"):
 
-- **CSV** for spreadsheet programs: one row per habit and day, separated by `;`, in UTF-8 with a byte order mark. The columns are always `date;habit;cue;planned;state;value;target;note`, in every language: `planned` is `yes` or `no`, `state` one of the day states of the API (`done`, `open`, `partial`, `extra_done`, `not_planned`, `paused`). New columns only ever go at the end.
+- **CSV** for spreadsheet programs: one row per habit and day, separated by `;`, in UTF-8 with a byte order mark. The columns are always `date;habit;cue;planned;state;value;target;note;at_most`, in every language: `planned` and `at_most` (the target is a limit; from 1.7.0) are `yes` or `no`, `state` one of the day states of the API (`done`, `open`, `partial`, `extra_done`, `not_planned`, `paused`). New columns only ever go at the end.
 - **JSON** with everything of the account: habits with their plans, reminder times, check-ins and notes, groups, pauses, and the settings time zone, language and day end. Not included: username, password, sign-in links, sessions, devices, keys and the audit log.
 
 A JSON export can be **imported** into an account that has no habits, groups and pauses yet, for example a new account on another instance. The import takes all or nothing; the file is checked first (at most 5 MB). Check-ins keep their days; reminder times start fresh.

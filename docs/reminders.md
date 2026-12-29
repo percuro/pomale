@@ -5,7 +5,7 @@ pomale can remind you of a habit that is still open: a notification at a time yo
 ## How it works
 
 - Each habit can have up to **three reminder times** ("Habits" → Edit → "Add a time"). They are times in your account's time zone.
-- At that time pomale checks whether the habit is **still open today**. If it is done, paused, not planned today, or its weekly goal is already reached, nothing is sent. A quantity goal below its target counts as open ("3 of 8 glasses").
+- At that time pomale checks whether the habit is **still open today**. If it is done, paused, not planned today, or its weekly goal is already reached, nothing is sent. A quantity goal below its target counts as open ("3 of 8 glasses"). A limit ("at most 2 coffees") never reminds: there is nothing left to do.
 - Habits due in the **same minute** come as one notification ("3 habits open: Read, Water, Stretch").
 - A notification for one habit has a **Done** button on Android and desktop browsers. It checks the habit off for that day without opening the app; if the phone is offline, the check-off waits in the app's queue and is sent when you next open pomale. iPhone and iPad do not show buttons: a tap opens the app.
 - Each reminder fires **at most once a day**. Editing a habit does not send it again.
@@ -15,7 +15,7 @@ pomale can remind you of a habit that is still open: a notification at a time yo
 
 ## Turning it on
 
-"Account" ("Konto") → **Reminders** ("Erinnerungen") → **Turn on for this device**. The browser asks for permission; pomale only asks after you tap that button. **Send a test** checks the whole chain. The list below shows every device that gets reminders; remove any of them there.
+"Profile" ("Profil") → **Reminders** ("Erinnerungen") → **Turn on for this device**. The browser asks for permission; pomale only asks after you tap that button. **Send a test** checks the whole chain. The list below shows every device that gets reminders; remove any of them there.
 
 Reminders are per device. Logging out on a device, or ending its session under "Devices", turns its reminders off; deleting the account removes all of them. A login that simply expires keeps the device's reminders.
 
@@ -31,7 +31,7 @@ Reminders are per device. Logging out on a device, or ending its session under "
 ### iPhone and iPad
 
 1. Add pomale to the home screen (Safari → Share → **Add to Home Screen**) and open it **from the icon**; see [iphone.md](iphone.md).
-2. Log in there, open "Account" → Reminders → **Turn on for this device**, and allow notifications.
+2. Log in there, open "Profile" → Reminders → **Turn on for this device**, and allow notifications.
 3. Notifications then appear like those of any app: on the lock screen, in the Notification Centre, with the app's name. A **Focus** mode can hold them back; add pomale to the allowed apps if you want them during a Focus.
 
 ## Troubleshooting

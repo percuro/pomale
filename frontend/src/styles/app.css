@@ -122,8 +122,12 @@ a.button { display: inline-flex; }
 /* The undo button keeps its place while hidden, so the row does not jump when checking off */
 .undo[hidden] { display: inline-grid; visibility: hidden; }
 .today-row .icon-button svg { width: 1.125rem; height: 1.125rem; }
-.icon-button.has-note { color: var(--mark-1); }
-.note-button.has-note svg { fill: color-mix(in srgb, var(--mark-1) 22%, transparent); }
+/* Quiet, for it stands in every row */
+.row-more { color: var(--muted); }
+/* What was noted, in one line; the whole text is in the sheet of the row */
+.today-row .meta.note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome { margin-bottom: 1.375rem; }
+.welcome > h2 { margin-top: 0; }
 .note-input { min-height: 6rem; resize: vertical; }
 .today-group { margin-bottom: 1.375rem; }
 .today-group > .group { margin: 0; }
@@ -141,7 +145,7 @@ a.button { display: inline-flex; }
   .today-row.quantity { flex-wrap: wrap; padding-bottom: var(--space-2); }
   .today-row.quantity .row { flex-basis: 100%; min-height: 0; }
   .today-row.quantity .stepper { margin-left: 3.875rem; }
-  .today-row.quantity .note-button { margin-left: auto; }
+  .today-row.quantity .row-more { margin-left: auto; }
 }
 @media (min-width: 52.5rem) {
   /* The week stays in sight beside the list */
@@ -228,7 +232,6 @@ fieldset.plain { display: grid; gap: var(--space-2); min-width: 0; }
 }
 .color-dot { flex: none; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--habit-color, var(--accent-fill)); }
 .presets { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.more > .form { margin-top: var(--space-2); }
 
 .field-row { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .field-row .field { flex: 1 1 10rem; min-width: 0; }

@@ -1,5 +1,6 @@
 import { addDays } from './dates';
 import type { Day, DayState, HistoryDay, HistoryWeek } from './types';
+import { undecided } from './limits';
 import { dayShare } from './week-figures';
 
 /**
@@ -7,8 +8,8 @@ import { dayShare } from './week-figures';
  * done     a whole stone with a check
  * extra    the same with a plus: done on a day that was not planned
  * part     a ring, filled from below
- * open     a ring
- * ahead    a flat stone: the day is still to come
+ * open     a ring; for a limit: it was passed
+ * ahead    a flat stone: the day is still to come, or a limit holds so far
  * paused   a dash
  * rest     a dot: nothing was planned
  */
@@ -34,15 +35,20 @@ const KIND: Record<DayState, PebbleKind> = {
 const begun = (share: number) => Math.max(0.15, Math.min(0.88, share));
 const whole = (kind: PebbleKind) => kind === 'done' || kind === 'extra';
 
-export function dayPebble(day: Pick<Day, 'state' | 'value'> & Partial<Pick<Day, 'planned' | 'paused'>>, target: number | null): Pebble {
+export function dayPebble(day: Pick<Day, 'state' | 'value'> & Partial<Pick<Day, 'planned' | 'paused'>>, target: number | null, isUndecided = false): Pebble {
+  if (isUndecided) return { kind: 'ahead', share: 0 };
   // A day to come on which nothing is planned is no stone that waits
   const kind = day.state === 'future' && day.planned === false ? (day.paused ? 'paused' : 'rest') : KIND[day.state];
   return { kind, share: whole(kind) ? 1 : kind === 'part' ? begun(dayShare(day, target) ?? 0) : 0 };
 }
 
-/** One day over all habits: as full as what was due on it is done. What was done on top fills nothing. */
-export function dayTogether(days: Day[]): Pebble {
-  if (days.some((day) => day.state === 'future')) return { kind: 'ahead', share: 0 };
+/**
+ * One day over all habits: as full as what was due on it is done. What was done on top fills nothing,
+ * nor does a limit before its day is over.
+ */
+export function dayTogether(all: Day[], today: string): Pebble {
+  if (all.some((day) => day.state === 'future')) return { kind: 'ahead', share: 0 };
+  const days = all.filter((day) => !(day.at_most && day.date === today));
   const shares = days.filter((day) => day.state !== 'extra_done').flatMap((day) => dayShare(day, day.target) ?? []);
   if (shares.length === 0) return days.some((day) => day.state === 'extra_done') ? { kind: 'extra', share: 1 } : { kind: 'rest', share: 0 };
   const share = shares.reduce((sum, part) => sum + part, 0) / shares.length;
@@ -55,12 +61,12 @@ export function weekShare(week: HistoryWeek): number | null {
   return week.due > 0 ? Math.min(1, week.done / week.due) : null;
 }
 
-/** The days of whole weeks, one after the other from a Monday on. */
-export function fieldOf(dates: string[], days: HistoryDay[], target: number | null): Pebble[] {
+/** The days of whole weeks, one after the other from a Monday on. `limitOn`: today, for a habit with a limit. */
+export function fieldOf(dates: string[], days: HistoryDay[], target: number | null, limitOn?: string): Pebble[] {
   const byDate = new Map(days.map((day) => [day.date, day]));
   return dates.map((date) => {
     const day = byDate.get(date);
-    return day ? dayPebble(day, target) : { kind: 'rest', share: 0 };
+    return day ? dayPebble(day, target, undecided({ ...day, at_most: date === limitOn }, date)) : { kind: 'rest', share: 0 };
   });
 }
 

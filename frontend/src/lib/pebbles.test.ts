@@ -4,6 +4,8 @@ import theme from '../styles/theme.css?raw';
 import { dayPebble, dayTogether, fieldOf, filled, monthMarks, weekShare } from './pebbles';
 import type { Day, DayState, HistoryDay } from './types';
 
+const TODAY = '2026-12-23';
+
 const day = (state: DayState, value: number | null = null, more: Partial<Day> = {}): Day => ({
   date: '2026-12-23', state, planned: true, done: state === 'done' || state === 'extra_done', version: 1,
   goal_type: value === null ? 'days' : 'quantity', target: value === null ? null : 8, paused: false, value, note: null, ...more,
@@ -33,23 +35,42 @@ describe('dayPebble', () => {
 
 describe('dayTogether', () => {
   it('is as full as what was due is done', () => {
-    expect(dayTogether([day('done'), day('open')])).toEqual({ kind: 'part', share: 0.5 });
-    expect(dayTogether([day('done'), day('partial', 4), day('not_planned')])).toEqual({ kind: 'part', share: 0.75 });
-    expect(dayTogether([day('done'), day('done'), day('paused')])).toEqual({ kind: 'done', share: 1 });
-    expect(dayTogether([day('open'), day('open')])).toEqual({ kind: 'open', share: 0 });
+    expect(dayTogether([day('done'), day('open')], TODAY)).toEqual({ kind: 'part', share: 0.5 });
+    expect(dayTogether([day('done'), day('partial', 4), day('not_planned')], TODAY)).toEqual({ kind: 'part', share: 0.75 });
+    expect(dayTogether([day('done'), day('done'), day('paused')], TODAY)).toEqual({ kind: 'done', share: 1 });
+    expect(dayTogether([day('open'), day('open')], TODAY)).toEqual({ kind: 'open', share: 0 });
   });
   it('never looks finished while something is open', () => {
-    const nearly = dayTogether([...Array.from({ length: 30 }, () => day('done')), day('open')]);
+    const nearly = dayTogether([...Array.from({ length: 30 }, () => day('done')), day('open')], TODAY);
     expect(nearly.kind).toBe('part');
     expect(nearly.share).toBeLessThan(0.9);
   });
   it('does not count what was done on top', () => {
-    expect(dayTogether([day('extra_done'), day('open')])).toEqual({ kind: 'open', share: 0 });
-    expect(dayTogether([day('extra_done'), day('not_planned')]).kind).toBe('extra');
+    expect(dayTogether([day('extra_done'), day('open')], TODAY)).toEqual({ kind: 'open', share: 0 });
+    expect(dayTogether([day('extra_done'), day('not_planned')], TODAY).kind).toBe('extra');
   });
   it('is a dot without anything due, and flat when it is still to come', () => {
-    expect(dayTogether([day('not_planned'), day('paused')]).kind).toBe('rest');
-    expect(dayTogether([day('future'), day('future', null, { planned: false })]).kind).toBe('ahead');
+    expect(dayTogether([day('not_planned'), day('paused')], TODAY).kind).toBe('rest');
+    expect(dayTogether([day('future'), day('future', null, { planned: false })], TODAY).kind).toBe('ahead');
+  });
+});
+
+describe('a limit', () => {
+  const limit = (state: DayState, value: number, more: Partial<Day> = {}) => day(state, value, { at_most: true, target: 2, ...more });
+  it('waits like a day to come while it holds, and is a ring once it is passed', () => {
+    expect(dayPebble(limit('done', 1), 2, true)).toEqual({ kind: 'ahead', share: 0 });
+    expect(dayPebble(limit('done', 1), 2).kind).toBe('done');
+    expect(dayPebble(limit('open', 3), 2)).toEqual({ kind: 'open', share: 0 });
+  });
+  it('says nothing about the whole day before that day is over', () => {
+    expect(dayTogether([limit('done', 0), day('open')], TODAY)).toEqual({ kind: 'open', share: 0 });
+    expect(dayTogether([limit('done', 0)], TODAY).kind).toBe('rest');
+    expect(dayTogether([limit('done', 0, { date: '2026-12-22' }), day('done', null, { date: '2026-12-22' })], TODAY).kind).toBe('done');
+    expect(dayTogether([limit('open', 3, { date: '2026-12-22' }), day('done', null, { date: '2026-12-22' })], TODAY)).toEqual({ kind: 'part', share: 0.5 });
+  });
+  it('is open in the field of its history only today', () => {
+    const days: HistoryDay[] = ['2026-12-22', TODAY].map((date) => ({ date, state: 'done', value: 1, note: null }));
+    expect(fieldOf(['2026-12-22', TODAY], days, 2, TODAY).map((pebble) => pebble.kind)).toEqual(['done', 'ahead']);
   });
 });
 

@@ -1,5 +1,5 @@
 {
-  "about": "Shared cases for day evaluation: backend tests/test_quota_cases.py and frontend src/lib/evaluate.test.ts run the same set. Each week lists raw days Monday to Sunday: planned/paused/done as 7-character strings of 0 and 1, goal_type and target as one value or 7, value (quantity) as 7 numbers. States are expected for start..end.",
+  "about": "Shared cases for day evaluation: backend tests/test_quota_cases.py and frontend src/lib/evaluate.test.ts run the same set. Each week lists raw days Monday to Sunday: planned/paused/done as 7-character strings of 0 and 1, goal_type and target as one value or 7, value (quantity) as 7 numbers, at_most (quantity, a limit) as one value. States are expected for start..end.",
   "cases": [
     {
       "name": "days: four of five, extra on Saturday",
@@ -106,6 +106,24 @@
       "today": "2026-11-30", "start": "2026-11-23", "end": "2026-11-29",
       "weeks": [{"start": "2026-11-23", "goal_type": ["days", "days", "days", "weekly_count", "weekly_count", "weekly_count", "weekly_count"], "target": [null, null, null, 2, 2, 2, 2], "planned": "1111111", "paused": "0000000", "done": "1100100"}],
       "expect": {"states": ["done", "done", "open", "not_planned", "done", "not_planned", "not_planned"], "quota": {"done": 3, "due": 5}, "week": null}
+    },
+    {
+      "name": "limit: kept without an entry, passed on Tuesday, today does not count yet",
+      "today": "2026-11-26", "start": "2026-11-23", "end": "2026-11-29",
+      "weeks": [{"start": "2026-11-23", "goal_type": "quantity", "at_most": true, "target": 2, "planned": "1111111", "paused": "0000000", "done": "0110000", "value": [0, 3, 2, 1, 0, 0, 0]}],
+      "expect": {"states": ["done", "open", "done", "done", "future", "future", "future"], "quota": {"done": 2, "due": 3}, "week": null}
+    },
+    {
+      "name": "limit: passed today does not count before the day is over",
+      "today": "2026-11-26", "start": "2026-11-23", "end": "2026-11-29",
+      "weeks": [{"start": "2026-11-23", "goal_type": "quantity", "at_most": true, "target": 2, "planned": "1111111", "paused": "0000000", "done": "0001000", "value": [0, 0, 0, 5, 0, 0, 0]}],
+      "expect": {"states": ["done", "done", "done", "open", "future", "future", "future"], "quota": {"done": 3, "due": 3}, "week": null}
+    },
+    {
+      "name": "limit: none at all; paused and unplanned days say nothing, whatever was entered",
+      "today": "2026-11-30", "start": "2026-11-23", "end": "2026-11-29",
+      "weeks": [{"start": "2026-11-23", "goal_type": "quantity", "at_most": true, "target": 0, "planned": "1101100", "paused": "0010000", "done": "0110010", "value": [0, 1, 4, 0, 0, 2, 0]}],
+      "expect": {"states": ["done", "open", "paused", "done", "done", "not_planned", "not_planned"], "quota": {"done": 3, "due": 4}, "week": null}
     }
   ]
 }

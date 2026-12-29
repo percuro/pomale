@@ -201,6 +201,11 @@ class ServiceTest(unittest.TestCase):
         self.client.put(f"/v1/habits/{run['id']}/days/2026-11-23", json={"done": True})
         self.assertEqual(self.run_at(9, 0), 0)
 
+    def test_a_limit_is_never_reminded(self):
+        self.device(self.client, "phone")
+        self.habit("Kaffee", ["09:00"], goal_type="quantity", target=2, at_most=True)
+        self.assertEqual(self.run_at(9, 0), 0)
+
     def test_same_minute_is_bundled_without_button(self):
         self.device(self.client, "phone")
         self.habit("Lesen", ["20:00"])

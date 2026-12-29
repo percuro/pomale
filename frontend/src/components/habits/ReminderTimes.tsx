@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
-import { usePushConfig, usePushDevices } from '../../hooks/usePush';
+import { usePushConfig } from '../../hooks/usePush';
 import { useSession } from '../../hooks/useSession';
 import { useT } from '../../i18n/context';
 import { belongsToDayBefore } from '../../lib/dates';
 import { REMINDERS_MAX, timesValid } from '../../lib/reminder-times';
+import { ReminderDevice } from './ReminderDevice';
 
 /** Up to three local times at which to remind if the habit is still open. */
 export function ReminderTimes({ value, onChange }: { value: string[]; onChange: (times: string[]) => void }) {
@@ -11,11 +11,8 @@ export function ReminderTimes({ value, onChange }: { value: string[]; onChange: 
   const { me } = useSession();
   const dayEndHour = me.day_end_hour ?? 0;
   const config = usePushConfig();
-  const enabled = config.data?.enabled === true;
-  const devices = usePushDevices(enabled);
-  if (!enabled) return null;
+  if (config.data?.enabled !== true) return null;
   const set = (index: number, time: string) => onChange(value.map((old, i) => (i === index ? time : old)));
-  const noDevice = value.some(Boolean) && devices.isSuccess && devices.data.length === 0;
 
   return (
     <fieldset className="plain">
@@ -57,11 +54,7 @@ export function ReminderTimes({ value, onChange }: { value: string[]; onChange: 
           </button>
         </div>
       )}
-      {noDevice && (
-        <p className="subtle">
-          {t('reminders.noDevice')} <Link to="/account?open=reminders">{t('reminders.toAccount')}</Link>
-        </p>
-      )}
+      {value.some(Boolean) && <ReminderDevice />}
     </fieldset>
   );
 }

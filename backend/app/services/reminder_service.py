@@ -162,7 +162,8 @@ class ReminderService:
                 items = []
                 for habit in habits:
                     evaluation = checkins.evaluate(habit, day, day, today)
-                    if evaluation.days[0].state in OPEN_STATES:
+                    # A limit asks for nothing: passed or not, there is nothing left to do
+                    if evaluation.days[0].state in OPEN_STATES and not evaluation.days[0].at_most:
                         entry = checkins.repository.get_checkin(habit.id, day)
                         version = entry.version if entry else 0
                         items.append(OpenHabit(habit, evaluation.days[0], evaluation.week, version))

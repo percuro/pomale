@@ -19,6 +19,10 @@ def comparable(data: dict) -> dict:
     data = copy.deepcopy(data)
     data.pop("exported_at")
     data.pop("app_version")
+    # New in 1.7.0; files from before do not say it
+    for habit in data["habits"]:
+        for schedule in habit["schedules"]:
+            schedule.setdefault("at_most", False)
     return data
 
 
@@ -72,6 +76,20 @@ class DataExportTest(unittest.TestCase):
         sam = self.env.client("sam")
         self.assertEqual(self.import_file(sam, first).status_code, 200)
         self.assertEqual(comparable(sam.get("/v1/export.json").json()), comparable(first))
+
+    def test_a_limit_comes_along(self):
+        habit = {"name": "Sweets", "goal_type": "quantity", "target": 0, "at_most": True, "start_on": "2026-11-23"}
+        self.assertEqual(self.client.post("/v1/habits", json=habit).status_code, 201)
+        exported = self.client.get("/v1/export.json").json()
+        self.env.create_user("sam")
+        sam = self.env.client("sam")
+        self.assertEqual(self.import_file(sam, exported).status_code, 200)
+        there = sam.get("/v1/habits").json()[0]
+        self.assertEqual((there["goal_type"], there["target"], there["at_most"]), ("quantity", 0, True))
+        # A limit on anything but an amount is refused
+        exported["habits"][0]["schedules"][0].update(goal_type="days", target=None)
+        self.env.create_user("mika")
+        self.assertEqual(self.import_file(self.env.client("mika"), exported).status_code, 422)
 
     def test_only_into_an_empty_account(self):
         self.client.post("/v1/groups", json={"name": "Morning"})

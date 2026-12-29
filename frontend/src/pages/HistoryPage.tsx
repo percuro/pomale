@@ -12,6 +12,7 @@ import { useMedia, WIDE } from '../hooks/useMedia';
 import { useSession } from '../hooks/useSession';
 import { addDays, weekStart } from '../lib/dates';
 import { colorStyle } from '../lib/habit-style';
+import { stateText, undecided } from '../lib/limits';
 import { dayPebble, fieldOf, monthMarks, weekShare } from '../lib/pebbles';
 import { calm } from '../lib/touch';
 import type { HistoryDay, HistoryHabit, HistoryWeek, Quota } from '../lib/types';
@@ -51,7 +52,7 @@ export function HistoryPage() {
         {year.isError && <p role="alert" className="error">{errorText(year.error)}</p>}
         {habits.isSuccess && year.isSuccess && !chosen && (
           <p className="empty">
-            {t('history.empty')} <Link to="/habits?open=new">{t('today.createHabit')}</Link>
+            {t('history.empty')} <Link to="/habits">{t('today.createHabit')}</Link>
           </p>
         )}
         {chosen && (
@@ -172,7 +173,7 @@ function HabitHistory({ habitId, from, weeks }: { habitId: number; from: string;
           </dl>
           {/* How much a pebble is filled uses today's target; the calendar has the exact amounts */}
           <div className="days-of-year" style={{ '--weeks': shown } as CSSProperties}>
-            <PebbleField pebbles={fieldOf(dates, habit.days ?? [], habit.target)} />
+            <PebbleField pebbles={fieldOf(dates, habit.days ?? [], habit.target, habit.at_most ? today : undefined)} />
             <Months weeks={shown} />
           </div>
           <p className="hint">{t('history.daysHint')}</p>
@@ -250,9 +251,9 @@ function Calendar({ habit, from }: { habit: HistoryHabit; from: string }) {
   };
 
   const label = (day: HistoryDay) => {
-    let text = t('history.dayLabel', { date: format.longDate(day.date), state: t(`state.${day.state}`) });
+    let text = t('history.dayLabel', { date: format.longDate(day.date), state: t(stateText({ ...day, at_most: habit.at_most }, today)) });
     if (habit.goal_type === 'quantity' && day.value !== null && day.state !== 'future') {
-      text += `, ${t('history.amount', { value: day.value, target: habit.target ?? 1 })}`;
+      text += `, ${t(habit.at_most ? 'history.amountLimit' : 'history.amount', { value: day.value, target: habit.target ?? 1 })}`;
     }
     if (day.note) text += `, ${t('today.hasNote')}`;
     return text;
@@ -305,7 +306,7 @@ function Calendar({ habit, from }: { habit: HistoryHabit; from: string }) {
                         onClick={() => setChosen(day)}
                       >
                         <span className="calendar-date" aria-hidden="true">{Number(date.slice(8))}</span>
-                        <Pebble pebble={dayPebble(day, habit.target)} seed={Number(date.slice(8))} />
+                        <Pebble pebble={dayPebble(day, habit.target, undecided({ ...day, at_most: habit.at_most }, today))} seed={Number(date.slice(8))} />
                       </button>
                     </td>
                   );

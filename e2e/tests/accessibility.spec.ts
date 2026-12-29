@@ -75,9 +75,12 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.goto('/today');
     await heading(page);
-    await todayRow(page, plain).getByRole('button', { name: `${plain}: Notiz` }).click();
+    await todayRow(page, plain).getByRole('button', { name: `Mehr zu ${plain}` }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await scan('note dialog');
+    await scan('sheet of a habit today');
+    await page.getByRole('dialog').getByRole('button', { name: /^Notiz/ }).click();
+    await expect(page.getByLabel('Notiz (optional)')).toBeVisible();
+    await scan('note');
     await page.keyboard.press('Escape');
 
     await context.setOffline(true);
@@ -188,7 +191,7 @@ for (const scheme of ['light', 'dark'] as const) {
     };
 
     await visit('/habits?open=new');
-    await dialog.getByText('Farbe, Erinnerung, Beginn').click();
+    await dialog.getByText('Mehr', { exact: true }).click();
     await expect(dialog.getByLabel('Beginnt am')).toBeVisible();
     await scan('new habit');
 

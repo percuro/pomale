@@ -211,7 +211,7 @@ class TestNotificationTest(PushTestCase):
         device = self.client.post("/v1/push/subscriptions", json=body).json()["id"]
         self.client.post(f"/v1/push/subscriptions/{device}/test")
         payload = json.loads(decrypt(self.requests[0].content, receiver, b"0123456789abcdef"))
-        self.assertEqual(payload["title"], "Testbenachrichtigung")
+        self.assertEqual(payload["title"], "Testmitteilung")
         self.assertEqual((payload["url"], payload["habit"]), ("/account", None))
 
     def test_gone_removes_the_device(self):
