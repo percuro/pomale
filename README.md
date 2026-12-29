@@ -72,9 +72,9 @@ Then point a TLS reverse proxy at `127.0.0.1:8000` and open `https://habits.exam
 - ~~**1.0** stable API and configuration, signed images, a public demo~~ ✓
 - **Later:** outgoing webhooks on check-ins
 
-## Sibling project
+## Sibling projects
 
-[fahrma](https://github.com/percuro/fahrma) is a cost tracker for shared cars by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character.
+[fahrma](https://github.com/percuro/fahrma), a cost tracker for shared cars, and [kochma](https://github.com/percuro/kochma), recipes, meal plan, shopping and pantry, are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. With [vorzimma](https://github.com/percuro/vorzimma), a start page for the household, the everyday things of all of them are done in one place: [how to set up the suite](https://github.com/percuro/vorzimma/blob/main/docs/suite.md).
 
 ## License
 
