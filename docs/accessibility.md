@@ -25,7 +25,7 @@ Automatically, for every change (see [Development](development.md)):
   - what appears only after a click: the note, amount and confirmation dialogs, editing a habit, a new shortcut or API key, archived habits, an invitation link, a backup result, the import preview and the offline notice.
 - The same tests check that no page scrolls sideways at 320 px and that the focus moves to the content after a change of page.
 
-Automated tests find only part of all problems. Checks by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows) are planned before 1.0.
+Automated tests find only part of all problems. No check by hand with a screen reader is on record yet (VoiceOver on iPhone and macOS, NVDA on Windows); reports from their users are welcome.
 
 ## Known limits
 
