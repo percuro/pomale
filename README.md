@@ -4,7 +4,7 @@
 
 Habits grow at their own pace. pomale is a small, self-hosted habit tracker for your phone and your laptop. Check off a habit in a second on the iPhone, review and correct the week on a big screen. No points, no streaks that reset to zero, no notes you have to write.
 
-> Status: **1.0 – stable.** The API you reach with a key, the settings and the export formats stay compatible until 2.0; see the [stability promise](docs/api.md#stability).
+> Status: **1.7**, stable. The API you reach with a key, the settings and the export formats stay compatible until 2.0; see the [stability promise](docs/api.md#stability).
 
 **Try it:** [demo.pomale.percuro.at](https://demo.pomale.percuro.at) opens with one click, with sample data. Everything is reset at the full hour.
 
