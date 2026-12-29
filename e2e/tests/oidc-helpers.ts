@@ -14,7 +14,7 @@ export async function dexLogin(page: Page, email: string) {
 }
 
 export function nav(page: Page) {
-  return page.getByRole('navigation', { name: 'Ansichten' });
+  return page.getByRole('navigation', { name: 'Seiten' });
 }
 
 interface AdminUserRow {

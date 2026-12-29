@@ -15,7 +15,9 @@ export interface WeekFigures extends Quota {
 export function weekFigures(habits: HabitDays[], today: string): WeekFigures {
   const done = habits.reduce((sum, habit) => sum + habit.quota.done, 0);
   const due = habits.reduce((sum, habit) => sum + habit.quota.due, 0);
-  const count = (states: DayState[], date: string) => habits.filter((habit) => habit.days.some((day) => day.date === date && states.includes(day.state))).length;
+  // A limit says nothing about a day that is not over
+  const count = (states: DayState[], date: string) =>
+    habits.filter((habit) => habit.days.some((day) => day.date === date && states.includes(day.state) && !(day.at_most && date === today))).length;
   const dates = habits[0]?.days.map((day) => day.date) ?? [];
   const doneToday = count(['done'], today);
   return {

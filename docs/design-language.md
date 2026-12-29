@@ -52,7 +52,7 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 
 ### Settings
 
-*Habits*, *Account* and *Administration* are built the same way, in every app of the household:
+*Habits*, *Profile* and *Administration* are built the same way, in every app of the household:
 
 1. Settings are **rows in groups**: what it is on the left, how it stands now on the right. Nobody has to open something to read a value.
 2. A row opens a **sheet** (`hooks/useOpenSheet.ts`, `?open=<name>` in the address), and the sheet holds what belongs to this one thing. The back button closes it.

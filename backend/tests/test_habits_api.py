@@ -31,7 +31,7 @@ class HabitsApiTest(unittest.TestCase):
         self.assertEqual(habit["weekdays"], MON_FRI)
         self.assertEqual(
             habit["schedules"],
-            [{"valid_from": "2026-11-24", "weekdays": MON_FRI, "goal_type": "days", "target": None}],
+            [{"valid_from": "2026-11-24", "weekdays": MON_FRI, "goal_type": "days", "target": None, "at_most": False}],
         )
         goal = (habit["goal_type"], habit["target"], habit["color"], habit["group_id"])
         self.assertEqual(goal, ("days", None, None, None))

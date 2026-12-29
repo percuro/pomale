@@ -372,9 +372,16 @@ class OidcService:
         return invitation
 
     def _signup(self, row, identity: Identity, request: Request, response: Response) -> str:
-        if self.find_identity(identity) is not None:
-            # Checked before the link is used up, so it can be tried with another provider account
-            raise OidcFlowError("oidc.already_linked")
+        existing = self.find_identity(identity)
+        if existing is not None:
+            # Whoever has an account here already comes in with it as it is; the link stays usable
+            # for somebody who has none
+            if not existing.user.is_active:
+                raise OidcFlowError("auth.account_disabled")
+            self._refresh(existing, identity)
+            audit_service.record(self.db, "auth.login", actor=existing.user, method="oidc")
+            self._sign_in(existing.user, request, response)
+            return "/"
         payload = self._payload(row)
         username = payload.get("username", "")
         if self.repository.get_user_by_username(username) is not None:

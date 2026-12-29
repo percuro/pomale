@@ -17,7 +17,7 @@ from app.models.user import User
 from app.repositories.habit_repository import HabitRepository
 from app.schemas.shortcut import ShortcutCheckinRead
 from app.services.checkin_service import CheckinService
-from app.services.day_service import plan_for
+from app.services.day_service import checked_off_value, plan_for
 from app.services.habit_service import HabitService
 from app.services.i18n import resolve_locale, text
 from app.services.timezones import user_today
@@ -62,10 +62,11 @@ class ShortcutService:
         checkins = CheckinService(self.habits)
         plan = plan_for(habit.schedules, today)
         if plan.goal_type == "quantity":
-            target = plan.target or 1
+            target = checked_off_value(plan)
             self.habits.add_to_value(habit.id, today, amount or 1, target, QUANTITY_TARGET_MAX)
             result = checkins.read_day(habit, today, today)
-            status_text = text(locale, "shortcut.counted").format(value=result.value, target=target)
+            key = "shortcut.counted_limit" if plan.at_most else "shortcut.counted"
+            status_text = text(locale, key).format(value=result.value, target=target)
             if habit.unit:
                 status_text = f"{status_text} {habit.unit}"
             return ShortcutCheckinRead(

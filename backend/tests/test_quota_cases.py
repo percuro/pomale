@@ -29,6 +29,7 @@ def raw_days(case) -> list[RawDay]:
                     paused=week["paused"][i] == "1",
                     done=week["done"][i] == "1",
                     value=values[i],
+                    at_most=week.get("at_most", False),
                 )
             )
     return result

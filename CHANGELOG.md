@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/). From 1.0 on, what the [stability promise](docs/api.md#stability) covers only changes incompatibly in a new major version; before 1.0 a minor version could contain breaking changes, which are listed under "Upgrade notes".
 
+## 1.7.0-rc.1 (2026-12-29)
+
+- **One invitation for all apps:** an admin of the instance who connects vorzimma can let it give others an account here. Whoever gets an invitation in vorzimma then comes to a single page here: it says what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
+- **An invitation with an account that is there:** opened with the login provider, a link for a new account no longer says that this login already belongs to an account; it logs in with that account, and the link can still be used by somebody else.
+- After logging in with the provider, the page that was asked for opens, not always the start page.
+- **A new habit asks two things:** its name and how often. "5× a week" is a choice of its own now, with "every day" and "on certain days". Everything else (when or where, reminders, colour, group, start) waits behind *More*, which opens by itself when something is set there. Someone without habits gets five examples to begin with, one for each way to count.
+- **At most:** a daily amount can also be a limit, "at most 2 coffees" or none at all. It holds as long as it is not passed, needs no entry, is never "still open" and never reminds. Today it is "within the limit so far"; it joins the quota when the day is over.
+- **Leave out today:** the pencil in every row of Today has become one quiet button with the note, "Leave out today" and the way to the plan. A day left out does not count, and one tap takes it back. A note shows in the row itself.
+- **Welcome back:** after two weeks without an entry, Today asks once what would help: enter the days as a pause, take on less, or leave it as it is. It does not say how much was missed.
+- **Reminders are turned on where the time is chosen,** as long as no device of the account gets any.
+- **The same words in all apps of the household,** and one way to share a link, as a QR code too.
+- A long press on the app's icon opens today or the week (Android and desktop).
+- Fixed: a habit archived today was still open in the week, though not on Today.
+- **For keys and exports, only added:** `at_most` with the plans, days and habits of the API and in the JSON export, `quiet_since` in `GET /api/v1/days`, and a last column `at_most` in the CSV. `GET /api/v1/today` leaves limits out: they ask for nothing. A script that reads `target` itself should look at `at_most` as well.
+- Fixed: when somebody else logs in on a shared device, the notifications of the person before no longer arrive there.
+
+Upgrade notes: migration 0009 adds one column. Going back to 1.6 needs the backup from before the update.
+
 ## 1.6.0 – connected with a tap
 
 - **vorzimma connects itself:** with `VORZIMMA_URL` set, vorzimma, the household's overview, no longer needs a key copied over. It opens pomale, pomale says in words what vorzimma may do, and after *Connect* it goes back. Checking off then also works there for days that were forgotten. The connection is listed among the API keys of the account and can be ended there or in vorzimma. How it works: [docs/api.md](docs/api.md#connecting-vorzimma).

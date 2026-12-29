@@ -44,6 +44,8 @@ export interface Schedule {
   weekdays: number;
   goal_type: GoalType;
   target: number | null;
+  /** The target is a limit: at most that much a day */
+  at_most: boolean;
 }
 
 export interface Habit {
@@ -56,6 +58,7 @@ export interface Habit {
   weekdays: number;
   goal_type: GoalType;
   target: number | null;
+  at_most: boolean;
   unit: string | null;
   color: HabitColor | null;
   group_id: number | null;
@@ -110,6 +113,8 @@ export interface Day {
   goal_type: GoalType;
   /** quantity: per day; weekly goal: this week's target (reduced for pauses) */
   target: number | null;
+  /** quantity: the target is a limit that is kept until it is passed (missing in days stored before 1.7) */
+  at_most?: boolean;
   paused: boolean;
   /** quantity goals only */
   value: number | null;
@@ -133,6 +138,7 @@ export interface HabitDays {
   /** the plan in effect today */
   goal_type: GoalType;
   target: number | null;
+  at_most?: boolean;
   unit: string | null;
   color: HabitColor | null;
   group_id: number | null;
@@ -149,6 +155,8 @@ export interface DaysResponse {
   end: string;
   groups: Group[];
   habits: HabitDays[];
+  /** The first day of a long silence (two weeks and more without an entry), otherwise null */
+  quiet_since?: string | null;
   /** from local storage, server not reachable */
   offline?: boolean;
 }
@@ -181,6 +189,7 @@ export interface HistoryHabit {
   archived: boolean;
   goal_type: GoalType;
   target: number | null;
+  at_most: boolean;
   unit: string | null;
   color: HabitColor | null;
   group_id: number | null;
@@ -214,7 +223,8 @@ export interface Meta {
   vorzimma_url?: string | null;
 }
 
-export type TokenScope = 'read' | 'checkin';
+/** 'invite' only comes with a connection to vorzimma, no key made by hand has it */
+export type TokenScope = 'read' | 'checkin' | 'invite';
 
 /** A personal API key; the key itself is only shown once, when it is created */
 export interface ApiToken {

@@ -43,7 +43,7 @@ async function newHabit(page: Page) {
   await page.goto('/habits');
   await page.getByRole('button', { name: 'Neue Gewohnheit' }).click();
   const form = page.getByRole('dialog');
-  await form.getByText('Farbe, Erinnerung, Beginn').click();
+  await form.getByText('Mehr', { exact: true }).click();
   return form;
 }
 
@@ -117,7 +117,7 @@ test('permission refused keeps reminders off', async ({ page }, testInfo) => {
   const section = await openRow(page, 'Erinnerungen');
   await section.getByRole('button', { name: 'Auf diesem Gerät einschalten' }).click();
   await expect(section.getByRole('alert')).toContainText('nicht erlaubt');
-  await expect(section).toContainText('Benachrichtigungen sind blockiert.');
+  await expect(section).toContainText('Mitteilungen sind blockiert.');
 });
 
 test('iPhone in Safari is told to use the home-screen app', async ({ page }, testInfo) => {
@@ -129,14 +129,16 @@ test('iPhone in Safari is told to use the home-screen app', async ({ page }, tes
   await expect(section.getByRole('button', { name: 'Auf diesem Gerät einschalten' })).toHaveCount(0);
 });
 
-test('reminder hint links to the account when no device is set up', async ({ page, request }) => {
+test('where a time is chosen, the form says how this device gets it', async ({ page, request }, testInfo) => {
   const devices = (await (await request.get('/api/v1/push/subscriptions')).json()) as unknown[];
   test.skip(devices.length > 0, 'the shared account has a device from another run');
   const name = uniqueName('Hinweis');
+  await stubPushManager(page);
   await createHabit(request, name, { reminders: ['09:00'] });
   await page.goto('/habits');
   const edit = await openRow(page, name);
   await edit.getByRole('button', { name: /^Bearbeiten/ }).click();
   await expect(edit).toContainText('Noch bekommt kein Gerät Erinnerungen.');
-  await expect(edit.getByRole('link', { name: 'Im Konto einschalten' })).toHaveAttribute('href', /\/account/);
+  if (testInfo.project.name === 'iphone-webkit') await expect(edit).toContainText('Zum Home-Bildschirm');
+  else await expect(edit.getByRole('button', { name: 'Auf diesem Gerät einschalten' })).toBeVisible();
 });

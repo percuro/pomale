@@ -55,10 +55,12 @@ class ExportSchedule(BaseModel):
     weekdays: int = Field(ge=0, le=127)
     goal_type: GoalTypeLiteral = "days"
     target: int | None = None
+    # quantity goals only: the target is a limit
+    at_most: bool = False
 
     @model_validator(mode="after")
     def valid_goal(self) -> Self:
-        check_goal(self.goal_type, self.target)
+        check_goal(self.goal_type, self.target, self.at_most)
         return self
 
 

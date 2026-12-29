@@ -27,8 +27,8 @@ test('admin invites, the new account accepts in its own browser and sees only it
   await annaPage.getByLabel('Benutzername').fill(`anna${Date.now().toString(36)}`);
   await annaPage.getByLabel('Passwort (mindestens 12 Zeichen)').fill('annas-passwort-123');
   await annaPage.getByLabel('Passwort wiederholen').fill('annas-passwort-123');
-  await annaPage.getByRole('button', { name: 'Konto anlegen' }).click();
-  await expect(annaPage.getByRole('navigation', { name: 'Ansichten' })).toBeVisible();
+  await annaPage.getByRole('button', { name: 'Zugang anlegen' }).click();
+  await expect(annaPage.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   const annaHabit = uniqueName('Annas Gewohnheit');
   await annaPage.goto('/habits');
@@ -60,7 +60,7 @@ test('a password-reset link sets a new password and logs out the old sessions', 
 }) => {
   const account = await newAccount(browser, request, baseURL!);
   await account.page.goto('/today');
-  await expect(account.page.getByRole('navigation', { name: 'Ansichten' })).toBeVisible();
+  await expect(account.page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   const url = await createLink(request, `/api/v1/admin/users/${account.id}/password-reset`);
   const fresh = await freshContext(browser, baseURL!);
@@ -71,7 +71,7 @@ test('a password-reset link sets a new password and logs out the old sessions', 
   await freshPage.getByLabel('Passwort (mindestens 12 Zeichen)').fill('neues-passwort-456');
   await freshPage.getByLabel('Passwort wiederholen').fill('neues-passwort-456');
   await freshPage.getByRole('button', { name: 'Passwort speichern' }).click();
-  await expect(freshPage.getByRole('navigation', { name: 'Ansichten' })).toBeVisible();
+  await expect(freshPage.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   await account.page.reload();
   await expect(account.page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
@@ -86,7 +86,7 @@ test('a session on another device can be logged out from the account page', asyn
   await laptopPage.getByLabel('Benutzername').fill(phone.username);
   await laptopPage.getByLabel('Passwort').fill(phone.password);
   await laptopPage.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await expect(laptopPage.getByRole('navigation', { name: 'Ansichten' })).toBeVisible();
+  await expect(laptopPage.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   await phone.page.goto('/account');
   const sessions = await openRow(phone.page, 'Geräte');
@@ -98,7 +98,7 @@ test('a session on another device can be logged out from the account page', asyn
   await laptopPage.reload();
   await expect(laptopPage.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
   await phone.page.reload();
-  await expect(phone.page.getByRole('heading', { level: 1, name: 'Konto' })).toBeVisible();
+  await expect(phone.page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
   await Promise.all([phone.context.close(), laptop.close()]);
 });
 
@@ -114,14 +114,14 @@ test('an English browser gets an English interface, and the account can switch t
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   const header = page.locator('header');
   await expect(header).toContainText('Week');
-  await expect(header).not.toContainText(/Heute|Woche|Gewohnheiten|Konto|Abmelden/);
+  await expect(header).not.toContainText(/Heute|Woche|Gewohnheiten|Profil|Abmelden/);
 
   await page.goto('/account');
   // A choice is saved at once (click, not check: the radio follows the request, not the tap itself)
   await (await openRow(page, 'Language')).getByRole('radio', { name: 'Deutsch' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await closeSheet(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Konto' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await account.context.close();
 });
@@ -200,9 +200,9 @@ test('logging out in the header returns to the login page', async ({ request, br
   const account = await newAccount(browser, request, baseURL!);
   const page = account.page;
   await page.goto('/account');
-  await expect(page.getByRole('heading', { level: 1, name: 'Konto' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Ansichten' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toHaveCount(0);
   await account.context.close();
 });

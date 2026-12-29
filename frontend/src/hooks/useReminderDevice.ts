@@ -90,6 +90,8 @@ export function useReminderDevice() {
     state: pushState(support, permission, currentId != null),
     currentId,
     devices: devices.data ?? [],
+    /** The list is there: an empty one means that nothing rings */
+    listed: devices.isSuccess,
     turnOn,
     turnOff,
     test,

@@ -122,18 +122,19 @@ a.button { display: inline-flex; }
 /* The undo button keeps its place while hidden, so the row does not jump when checking off */
 .undo[hidden] { display: inline-grid; visibility: hidden; }
 .today-row .icon-button svg { width: 1.125rem; height: 1.125rem; }
-.icon-button.has-note { color: var(--mark-1); }
-.note-button.has-note svg { fill: color-mix(in srgb, var(--mark-1) 22%, transparent); }
+/* Quiet, for it stands in every row */
+.row-more { color: var(--muted); }
+/* What was noted, in one line; the whole text is in the sheet of the row */
+.today-row .meta.note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome { margin-bottom: 1.375rem; }
+.welcome > h2 { margin-top: 0; }
 .note-input { min-height: 6rem; resize: vertical; }
 .today-group { margin-bottom: 1.375rem; }
 .today-group > .group { margin: 0; }
 .unplanned > summary { padding-left: 0.375rem; color: var(--muted); font-size: var(--text-sm); }
-/* What unfolds says so with an arrow */
-summary::after { content: ""; flex: none; width: 0.4375rem; height: 0.4375rem; margin: -0.25rem 0 0 0.125rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-[open] > summary::after { margin-top: 0.25rem; transform: rotate(-135deg); }
 /* Rows that unfold where they stand */
 .folds > details + details { border-top: 1px solid var(--hair); }
-.folds summary { justify-content: space-between; min-height: 3.375rem; padding: 0 1.25rem 0 1.125rem; font-weight: 550; }
+.folds summary { min-height: 3.375rem; padding: 0 1.25rem 0 1.125rem; font-weight: 550; }
 .folds summary:focus-visible { outline-offset: -4px; border-radius: var(--round-group); }
 .folds details > :not(summary) { margin: 0; padding: 0 1.125rem 1.125rem; }
 .stepper-input { width: 6rem; text-align: center; }
@@ -144,7 +145,7 @@ summary::after { content: ""; flex: none; width: 0.4375rem; height: 0.4375rem; m
   .today-row.quantity { flex-wrap: wrap; padding-bottom: var(--space-2); }
   .today-row.quantity .row { flex-basis: 100%; min-height: 0; }
   .today-row.quantity .stepper { margin-left: 3.875rem; }
-  .today-row.quantity .note-button { margin-left: auto; }
+  .today-row.quantity .row-more { margin-left: auto; }
 }
 @media (min-width: 52.5rem) {
   /* The week stays in sight beside the list */
@@ -185,7 +186,7 @@ summary::after { content: ""; flex: none; width: 0.4375rem; height: 0.4375rem; m
 .has-note > .pebble::after { content: ""; position: absolute; top: -0.125rem; right: -0.125rem; width: 0.6875rem; height: 0.6875rem; border: 2px solid var(--glass-1); border-radius: 50%; background: var(--text); }
 .week-group { padding: var(--space-3) 0.625rem var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
 .how { margin-top: var(--space-3); border-radius: 1.5rem; background: color-mix(in srgb, var(--text) 6%, var(--bg)); }
-.how > summary { justify-content: space-between; min-height: 3rem; padding: 0 1.25rem 0 1.125rem; font-size: 0.9375rem; font-weight: 550; }
+.how > summary { min-height: 3rem; padding: 0 1.25rem 0 1.125rem; font-size: 0.9375rem; font-weight: 550; }
 .how > p { margin: 0; padding: 0 1.125rem 1rem; max-width: 40rem; }
 /* Too narrow for a name, seven full days and the quota side by side: the name goes above its days */
 @media (max-width: 43.74rem) {
@@ -231,7 +232,6 @@ fieldset.plain { display: grid; gap: var(--space-2); min-width: 0; }
 }
 .color-dot { flex: none; width: 1.125rem; height: 1.125rem; border-radius: 50%; background: var(--habit-color, var(--accent-fill)); }
 .presets { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.more > .form { margin-top: var(--space-2); }
 
 .field-row { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .field-row .field { flex: 1 1 10rem; min-width: 0; }

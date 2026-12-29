@@ -16,7 +16,7 @@ export function WeekPebbles({ habits, today }: { habits: HabitDays[]; today: str
       {habits[0].days.map(({ date }, index) => (
         <span key={date} className={date === today ? 'now' : undefined} aria-hidden="true">
           {format.weekdayShort(index).slice(0, 2)}
-          <Pebble pebble={dayTogether(habits.map((habit) => habit.days[index]))} seed={index} rises={date === today} />
+          <Pebble pebble={dayTogether(habits.map((habit) => habit.days[index]), today)} seed={index} rises={date === today} />
         </span>
       ))}
     </Link>

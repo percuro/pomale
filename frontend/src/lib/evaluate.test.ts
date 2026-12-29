@@ -7,6 +7,7 @@ interface CaseWeek {
   start: string;
   goal_type: GoalType | GoalType[];
   target: number | null | (number | null)[];
+  at_most?: boolean;
   planned: string;
   paused: string;
   done: string;
@@ -43,6 +44,7 @@ function rawDays(testCase: Case): RawDay[] {
       date: addDays(week.start, i),
       goal_type: perDay(week.goal_type, i),
       target: perDay(week.target, i),
+      at_most: week.at_most ?? false,
       planned: week.planned[i] === '1',
       paused: week.paused[i] === '1',
       done: week.done[i] === '1',

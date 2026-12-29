@@ -21,7 +21,7 @@ def last_active_plan(habit: Habit) -> Plan | None:
     if not active:
         return None
     last: HabitSchedule = active[-1]
-    return Plan(last.weekdays, last.goal_type, last.target)
+    return Plan(last.weekdays, last.goal_type, last.target, last.at_most)
 
 
 def shown_plan(habit: Habit, today: date) -> Plan:
@@ -43,6 +43,7 @@ def habit_read(habit: Habit, today: date) -> HabitRead:
         weekdays=plan.weekdays,
         goal_type=plan.goal_type,
         target=plan.target,
+        at_most=plan.at_most,
         unit=habit.unit,
         color=habit.color,
         group_id=habit.group_id,
@@ -84,7 +85,9 @@ class HabitService:
             sort_order=self.repository.next_sort_order(user_id),
             reminders=[HabitReminder(time=value) for value in data.reminders],
         )
-        self.repository.upsert_schedule(habit, data.start_on or today, data.weekdays, data.goal_type, data.target)
+        self.repository.upsert_schedule(
+            habit, data.start_on or today, data.weekdays, data.goal_type, data.target, data.at_most
+        )
         return self.repository.add(habit)
 
     def update(self, habit_id: int, user_id: int, data: HabitUpdate) -> Habit:
@@ -120,15 +123,15 @@ class HabitService:
             current = plan_for(habit.schedules, valid_from)
             if not current.weekdays:
                 current = last_active_plan(habit) or current
-            goal_type, target = current.goal_type, current.target
+            goal_type, target, at_most = current.goal_type, current.target, current.at_most
             weekdays = 127 if goal_type == "weekly_count" else data.weekdays
         else:
-            goal_type, target, weekdays = data.goal_type, data.target, data.weekdays
+            goal_type, target, weekdays, at_most = data.goal_type, data.target, data.weekdays, data.at_most
         try:
-            check_goal(goal_type, target)
+            check_goal(goal_type, target, at_most)
         except ValueError as error:
             raise AppError(422, "habit.invalid_goal", str(error)) from error
-        self.repository.upsert_schedule(habit, valid_from, weekdays, goal_type, target)
+        self.repository.upsert_schedule(habit, valid_from, weekdays, goal_type, target, at_most)
         self.repository.commit(habit)
         return habit
 
@@ -139,7 +142,9 @@ class HabitService:
             plan = plan_for(habit.schedules, today)
             habit.archived_on = today
             self.repository.delete_schedules_after(habit, today)
-            self.repository.upsert_schedule(habit, today + timedelta(days=1), 0, plan.goal_type, plan.target)
+            self.repository.upsert_schedule(
+                habit, today + timedelta(days=1), 0, plan.goal_type, plan.target, plan.at_most
+            )
             self.repository.commit(habit)
         return habit
 
@@ -150,7 +155,7 @@ class HabitService:
             habit.archived_on = None
             self.repository.delete_schedules_after(habit, today)
             if plan_for(habit.schedules, today) != plan:
-                self.repository.upsert_schedule(habit, today, plan.weekdays, plan.goal_type, plan.target)
+                self.repository.upsert_schedule(habit, today, plan.weekdays, plan.goal_type, plan.target, plan.at_most)
             self.repository.commit(habit)
         return habit
 

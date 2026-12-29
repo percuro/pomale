@@ -1,8 +1,8 @@
 """The stable part of the API and the check that 1.x keeps it.
 
-Stable (until 2.0) are the operations an API key can reach with a scope (TOKEN_ROUTES) and the health
-check. Everything else under /v1 serves the web app and may change in a minor release, also how the
-household's overview is connected (connect_service); the OpenAPI document marks every operation with
+Stable (until 2.0) are the operations an API key can reach (TOKEN_ROUTES), how a start page gets its
+key, invites and gives the key back (connect_service), and the health check. Everything else under /v1
+serves the web app and may change in a minor release; the OpenAPI document marks every operation with
 `x-pomale-stability`.
 
 `breaking_changes(baseline, current)` compares two stable schemas (see `stable_schema`). Additions
@@ -15,11 +15,18 @@ can now be null, a request limit that became stricter, or another API key scope.
 import copy
 from typing import Any
 
+from app.models.api_token import SCOPE_INVITE
 from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES
 
 STABLE_ROUTES: frozenset[tuple[str, str]] = frozenset(
-    route for route, scope in TOKEN_ROUTES.items() if scope != ANY_SCOPE
-) | {("GET", "/health")}
+    route for route, scope in TOKEN_ROUTES.items() if scope not in (ANY_SCOPE, SCOPE_INVITE)
+) | {
+    ("GET", "/health"),
+    # Between the servers of two apps, which are not updated on the same day
+    ("POST", "/v1/connect/token"),
+    ("DELETE", "/v1/connect/token"),
+    ("POST", "/v1/connect/invitations"),
+}
 STABILITY_KEY = "x-pomale-stability"
 INTERNAL_NOTE = "Internal: used by the web app, may change in a minor release."
 

@@ -317,15 +317,34 @@ class OidcInvitationTest(OidcTestCase):
         response = self.guest().post("/v1/invitations/oidc", json={"token": token, "username": "A B"})
         self.assertCode(response, 422, "account.invalid_username")
 
-    def test_already_linked_subject_keeps_the_invitation(self):
-        self.link("admin", "sub-anna")
-        token = self.invitation()
+    def test_an_account_is_not_made_twice(self):
+        self.env.create_user("sam")
+        self.link("sam", "sub-anna")
+        token = self.invitation(role="admin")
         guest = self.guest()
         url = self.start(guest, "/v1/invitations/oidc", token=token, username="anna")
-        self.assertEqual(self.finish(guest, url, "sub-anna"), "/login#error=oidc.already_linked")
+        self.assertEqual(self.finish(guest, url, "sub-anna"), "/")
+        # In with the account as it is: the link neither changes its role nor is it used up
+        me = guest.get("/v1/auth/me").json()
+        self.assertEqual((me["username"], me["role"]), ("sam", "user"))
+        self.assertEqual(self.query(User, username="anna"), [])
         self.assertIsNone(self.query(Invitation)[0].used_at)
-        url = self.start(guest, "/v1/invitations/oidc", token=token, username="anna")
-        self.assertEqual(self.finish(guest, url, "sub-ben"), "/")
+        ben = self.guest()
+        url = self.start(ben, "/v1/invitations/oidc", token=token, username="ben")
+        self.assertEqual(self.finish(ben, url, "sub-ben"), "/")
+        self.assertEqual(ben.get("/v1/auth/me").json()["username"], "ben")
+
+    def test_a_deactivated_account_does_not_come_in_with_a_link(self):
+        self.env.create_user("sam")
+        self.link("sam", "sub-anna")
+        with self.env.SessionLocal() as db:
+            db.query(User).filter_by(username="sam").update({"is_active": False})
+            db.commit()
+        guest = self.guest()
+        url = self.start(guest, "/v1/invitations/oidc", token=self.invitation(), username="anna")
+        self.assertEqual(self.finish(guest, url, "sub-anna"), "/login#error=auth.account_disabled")
+        self.assertEqual(guest.get("/v1/auth/me").status_code, 401)
+        self.assertIsNone(self.query(Invitation)[0].used_at)
 
     def test_recover_links_a_new_provider_account(self):
         kim = self.env.create_passwordless_user("kim")
@@ -347,6 +366,7 @@ class OidcInvitationTest(OidcTestCase):
         guest = self.guest()
         url = self.start(guest, "/v1/invitations/oidc", token=reset)
         self.assertEqual(self.finish(guest, url, "sub-anna"), "/login#error=oidc.already_linked")
+        self.assertEqual(guest.get("/v1/auth/me").status_code, 401)
 
 
 class OidcAutoCreateTest(OidcTestCase):

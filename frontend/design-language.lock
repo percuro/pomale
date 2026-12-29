@@ -1,4 +1,4 @@
 # The version of the shared design language in this app (frontend/scripts/design-pull.sh)
 app=pomale
-version=v10
-commit=2df0d06ddace7ea7dc34af87cd9f08765a271b92
+version=v12
+commit=f90a7e834262b4b9e8d1f317d7b02f3d49b7ff01

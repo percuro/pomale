@@ -12,7 +12,7 @@ from app.models import AuditEvent, PushSubscription
 from app.services.webpush.keys import ensure_vapid_keys
 from app.services.webpush.sender import PushSender
 from app.services.webpush.vapid import Vapid
-from tests.support import ApiTestEnvironment, push_subscription
+from tests.support import PASSWORD, ApiTestEnvironment, push_subscription
 
 
 class PushTestCase(unittest.TestCase):
@@ -156,6 +156,16 @@ class LogoutTest(PushTestCase):
         self.assertEqual(self.client.post("/v1/auth/logout").status_code, 204)
         self.assertEqual([r.endpoint.rsplit("/", 1)[1] for r in self.rows()], ["other"])
 
+    def test_somebody_else_logs_in_on_the_same_device(self):
+        self.env.create_user("sam")
+        self.client.post("/v1/push/subscriptions", json=push_subscription("this"))
+        login = {"username": "alex", "password": PASSWORD}
+        self.assertEqual(self.client.post("/v1/auth/login", json=login).status_code, 200)
+        self.assertEqual(len(self.rows()), 1)
+        login["username"] = "sam"
+        self.assertEqual(self.client.post("/v1/auth/login", json=login).status_code, 200)
+        self.assertEqual(len(self.rows()), 0)
+
     def test_ending_sessions_removes_their_subscriptions(self):
         second, third = self.env.client("alex"), self.env.client("alex")
         for name, client in (("one", self.client), ("two", second), ("three", third)):
@@ -211,7 +221,7 @@ class TestNotificationTest(PushTestCase):
         device = self.client.post("/v1/push/subscriptions", json=body).json()["id"]
         self.client.post(f"/v1/push/subscriptions/{device}/test")
         payload = json.loads(decrypt(self.requests[0].content, receiver, b"0123456789abcdef"))
-        self.assertEqual(payload["title"], "Testbenachrichtigung")
+        self.assertEqual(payload["title"], "Testmitteilung")
         self.assertEqual((payload["url"], payload["habit"]), ("/account", None))
 
     def test_gone_removes_the_device(self):

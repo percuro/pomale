@@ -17,12 +17,24 @@ from app.schemas.habit import (
     QuotaRead,
     WeekRead,
 )
-from app.services.day_service import Entry, Evaluation, evaluate_range, plan_for, week_start
+from app.services.day_service import (
+    Entry,
+    Evaluation,
+    Plan,
+    checked_off_value,
+    date_range,
+    evaluate_range,
+    is_paused,
+    plan_for,
+    week_start,
+)
 from app.services.habit_service import shown_plan
 
 MAX_RANGE_DAYS = 62
 MAX_HISTORY_DAYS = 366
 HISTORY_WEEKS = 12
+# Days without any entry after which the start page welcomes back instead of counting what is open
+QUIET_DAYS = 14
 
 
 class CheckinService:
@@ -43,7 +55,7 @@ class CheckinService:
         """Set the state (never toggle). Repeating a request creates no second entry.
 
         Days and weekly goals take `done`. Quantity goals take `value`; `done` sets the value to
-        the target or 0. With base_version (offline queue): if the target state is already
+        the target (for a limit: all it allows) or 0. With base_version (offline queue): if the target state is already
         there, that counts as success. If the entry changed since base_version, answer 409
         with the server state instead of silently overwriting it.
         """
@@ -54,13 +66,13 @@ class CheckinService:
         if value is not None and not quantity:
             raise AppError(422, "checkin.value_not_allowed", "Only quantity goals take a value")
         if quantity and value is None:
-            value = (plan.target or 1) if done else 0
+            value = checked_off_value(plan) if done else 0
 
         checkin = self.repository.get_checkin(habit.id, day)
         current_version = checkin.version if checkin else 0
         if quantity:
             wanted: bool | int = value
-            current: bool | int = _value_of(checkin, plan.target)
+            current: bool | int = _value_of(checkin, plan)
         else:
             wanted = bool(done)
             current = bool(checkin and checkin.done)
@@ -161,6 +173,7 @@ class CheckinService:
                     archived=habit.archived_on is not None,
                     goal_type=plan.goal_type,
                     target=plan.target,
+                    at_most=plan.at_most,
                     unit=habit.unit,
                     color=habit.color,
                     group_id=habit.group_id,
@@ -173,6 +186,7 @@ class CheckinService:
                             version=entries[info.date].version if info.date in entries else 0,
                             goal_type=info.goal_type,
                             target=info.target,
+                            at_most=info.at_most,
                             paused=info.paused,
                             value=info.value,
                             note=entries[info.date].note if info.date in entries else None,
@@ -185,6 +199,30 @@ class CheckinService:
             )
         groups = [GroupRead.model_validate(g) for g in self.repository.list_groups(user_id)]
         return DaysRead(today=today, timezone=timezone, start=start, end=end, groups=groups, habits=result)
+
+    def quiet_since(self, user_id: int, today: date) -> date | None:
+        """The first day after the last entry, if at least QUIET_DAYS days without one lie behind
+        the account; pauses for all habits do not count. Entries of today change nothing, so the
+        welcome does not vanish with the first check. Limits need no entry and are left out."""
+        started = [
+            habit
+            for habit in self.repository.list_for_user(user_id)
+            if habit.schedules and habit.schedules[0].valid_from < today and not shown_plan(habit, today).at_most
+        ]
+        if not started:
+            return None
+        last = self.repository.last_entry_before([habit.id for habit in started], today)
+        since = last + timedelta(days=1) if last else min(habit.schedules[0].valid_from for habit in started)
+        yesterday = today - timedelta(days=1)
+        if (yesterday - since).days + 1 < QUIET_DAYS:
+            return None
+        pauses = [p for p in self.repository.pauses_overlapping(user_id, since, yesterday) if p.habit_id is None]
+        quiet = 0
+        for day in date_range(since, yesterday):
+            quiet += not is_paused(pauses, day)
+            if quiet >= QUIET_DAYS:
+                return since
+        return None
 
     def history(
         self, user_id: int, start: date | None, end: date | None, today: date, habit_id: int | None
@@ -242,6 +280,7 @@ class CheckinService:
                     archived=habit.archived_on is not None,
                     goal_type=plan.goal_type,
                     target=plan.target,
+                    at_most=plan.at_most,
                     unit=habit.unit,
                     color=habit.color,
                     group_id=habit.group_id,
@@ -267,10 +306,10 @@ def _pauses_for(habit: Habit, pauses: list[HabitPause]) -> list[HabitPause]:
     return [p for p in pauses if p.habit_id is None or p.habit_id == habit.id]
 
 
-def _value_of(checkin: Checkin | None, target: int | None) -> int:
+def _value_of(checkin: Checkin | None, plan: Plan) -> int:
     """The amount of a quantity day; an old check-off without a value counts as the target."""
     if checkin is None:
         return 0
     if checkin.value is not None:
         return checkin.value
-    return (target or 1) if checkin.done else 0
+    return checked_off_value(plan) if checkin.done else 0

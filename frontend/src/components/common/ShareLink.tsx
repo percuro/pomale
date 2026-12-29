@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n/context';
-import { CopyField } from '../CopyField';
+import { ShareLink as PassLink } from '../ShareLink';
 
-/** A one-time link with copy and (where the device offers it) the share sheet. */
+/** A one-time link: pass it on from the phone, copy it or show it as a QR code, with its validity. */
 export function ShareLink({
   intro,
   url,
@@ -16,18 +16,20 @@ export function ShareLink({
   onDone: () => void;
 }) {
   const { t, format } = useI18n();
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const words = {
+    share: t('common.link.share'),
+    copy: t('common.link.copy'),
+    copied: t('common.link.copied'),
+    code: t('common.link.code'),
+    hideCode: t('common.link.hideCode'),
+    codeHint: t('common.link.codeHint'),
+  };
   return (
     <div className="notice key-box">
       <p role="status"><strong>{intro}</strong> {t('admin.linkExpires', { date: format.dateTime(expiresAt) })}</p>
-      <CopyField value={url} label={t('shortcut.url')} copy={t('common.copy')} copied={t('common.copied')}>
-        {canShare && (
-          <button type="button" className="button" onClick={() => navigator.share({ title: shareTitle, url }).catch(() => undefined)}>
-            {t('common.share')}
-          </button>
-        )}
+      <PassLink url={url} label={t('shortcut.url')} title={shareTitle} words={words}>
         <button type="button" className="button" onClick={onDone}>{t('admin.linkHide')}</button>
-      </CopyField>
+      </PassLink>
     </div>
   );
 }

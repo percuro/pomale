@@ -25,13 +25,13 @@ class ExportTest(unittest.TestCase):
         text = response.content.decode("utf-8")
         self.assertTrue(text.startswith("\ufeff"))
         lines = text.lstrip("\ufeff").strip().split("\r\n")
-        self.assertEqual(lines[0], "date;habit;cue;planned;state;value;target;note")
+        self.assertEqual(lines[0], "date;habit;cue;planned;state;value;target;note;at_most")
         self.assertEqual(
             lines[1:],
             [
-                "2026-11-16;'=Lesen;abends;yes;done;;;",
-                "2026-11-18;'=Lesen;abends;no;extra_done;;;",
-                "2026-11-23;'=Lesen;abends;yes;open;;;",
+                "2026-11-16;'=Lesen;abends;yes;done;;;;no",
+                "2026-11-18;'=Lesen;abends;no;extra_done;;;;no",
+                "2026-11-23;'=Lesen;abends;yes;open;;;;no",
             ],
         )
 
@@ -43,7 +43,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(self.client.get("/v1/export.csv", headers={"Accept-Language": "de"}).text, english)
         self.assertEqual(
             english.lstrip("\ufeff").split("\r\n")[:2],
-            ["date;habit;cue;planned;state;value;target;note", "2026-11-16;Lesen;;yes;open;;;"],
+            ["date;habit;cue;planned;state;value;target;note;at_most", "2026-11-16;Lesen;;yes;open;;;;no"],
         )
 
     def test_goal_types_pauses_and_notes(self):
@@ -61,12 +61,21 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(
             lines[1:],
             [
-                "2026-11-23;Water;;yes;partial;5;8;'-hot day",
-                "2026-11-23;Run;;yes;done;;2;",
-                "2026-11-24;Water;;no;paused;0;8;",
-                "2026-11-24;Run;;yes;open;;2;",
+                "2026-11-23;Water;;yes;partial;5;8;'-hot day;no",
+                "2026-11-23;Run;;yes;done;;2;;no",
+                "2026-11-24;Water;;no;paused;0;8;;no",
+                "2026-11-24;Run;;yes;open;;2;;no",
             ],
         )
+
+    def test_a_limit_says_so_in_the_last_column(self):
+        coffee = self.client.post(
+            "/v1/habits",
+            json={"name": "Coffee", "goal_type": "quantity", "target": 2, "at_most": True, "start_on": "2026-11-23"},
+        ).json()
+        self.client.put(f"/v1/habits/{coffee['id']}/days/2026-11-24", json={"value": 3})
+        lines = self.client.get("/v1/export.csv").text.lstrip("\ufeff").strip().split("\r\n")
+        self.assertEqual(lines[1:], ["2026-11-23;Coffee;;yes;done;0;2;;yes", "2026-11-24;Coffee;;yes;open;3;2;;yes"])
 
     def test_requires_login(self):
         self.assertEqual(self.env.client(username=None).get("/v1/export.csv").status_code, 401)

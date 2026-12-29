@@ -3,26 +3,31 @@ import { useGroups } from '../../hooks/useGroups';
 import { useHabitAction, type Goal } from '../../hooks/useHabits';
 import { useSession } from '../../hooks/useSession';
 import { useErrorText, useI18n } from '../../i18n/context';
-import { goalValid, sameGoal } from '../../lib/goals';
+import type { Example } from '../../lib/examples';
+import { EVERY_DAY, goalValid, sameGoal, START } from '../../lib/goals';
 import { normalizeTimes, sameTimes, timesValid } from '../../lib/reminder-times';
 import type { Habit, HabitColor } from '../../lib/types';
+import { MoreFields } from '../MoreFields';
 import { ColorPicker } from './ColorPicker';
 import { GoalFields } from './GoalFields';
 import { ReminderTimes } from './ReminderTimes';
+import { WeekdayPicker } from './WeekdayPicker';
 
-const DAILY: Goal = { goal_type: 'days', target: null, weekdays: 127 };
+function goalOf({ goal_type, target, weekdays, at_most }: Goal): Goal {
+  return { goal_type, target, weekdays, at_most };
+}
 
-/** A new habit asks for its name and its goal; the rest waits behind one line. An existing one shows all of it. */
-export function HabitForm({ habit, onDone }: { habit?: Habit; onDone: (name: string) => void }) {
+/** A habit is its name and how often; the rest waits behind one line, or stands open once it holds something. */
+export function HabitForm({ habit, example, onDone }: { habit?: Habit; example?: Example; onDone: (name: string) => void }) {
   const { today } = useSession();
   const { t } = useI18n();
   const errorText = useErrorText();
   const action = useHabitAction();
-  const current: Goal = habit ? { goal_type: habit.goal_type, target: habit.target, weekdays: habit.weekdays } : DAILY;
-  const [name, setName] = useState(habit?.name ?? '');
+  const current = goalOf(habit ?? example ?? START.daily);
+  const [name, setName] = useState(habit?.name ?? (example ? t(example.name) : ''));
   const [cue, setCue] = useState(habit?.cue ?? '');
   const [goal, setGoal] = useState(current);
-  const [unit, setUnit] = useState(habit?.unit ?? '');
+  const [unit, setUnit] = useState(habit?.unit ?? (example?.unit ? t(example.unit) : ''));
   const [color, setColor] = useState<HabitColor | null>(habit?.color ?? null);
   const [groupId, setGroupId] = useState<number | null>(habit?.group_id ?? null);
   const [reminders, setReminders] = useState(habit?.reminders ?? []);
@@ -60,22 +65,13 @@ export function HabitForm({ habit, onDone }: { habit?: Habit; onDone: (name: str
     }
   };
 
-  const rest = (
-    <>
-      <ColorPicker value={color} onChange={setColor} />
-      <GroupSelect value={groupId} onChange={setGroupId} />
-      <ReminderTimes value={reminders} onChange={setReminders} />
-    </>
-  );
+  const amountOnDays = goal.goal_type === 'quantity' && goal.weekdays !== EVERY_DAY;
+  const differs = Boolean(cue || color || groupId !== null || reminders.length > 0 || amountOnDays || (!habit && from !== today));
   return (
     <form className="form" onSubmit={(event) => void submit(event)}>
       <label className="field">
         <span>{t('habits.name')}</span>
         <input required maxLength={120} value={name} placeholder={t('habits.namePlaceholder')} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>{t('habits.cue')}</span>
-        <input maxLength={200} value={cue} placeholder={t('habits.cuePlaceholder')} onChange={(e) => setCue(e.target.value)} />
       </label>
       <GoalFields value={goal} unit={unit} onChange={setGoal} onUnitChange={setUnit} />
       {goalChanged && (
@@ -85,18 +81,23 @@ export function HabitForm({ habit, onDone }: { habit?: Habit; onDone: (name: str
           <small className="subtle">{t('habits.newPlanHint')}</small>
         </label>
       )}
-      {habit ? rest : (
-        <details className="more">
-          <summary>{t('habits.more')}</summary>
-          <div className="form">
-            {rest}
-            <label className="field">
-              <span>{t('habits.startsOn')}</span>
-              <input type="date" required value={from} onChange={(e) => setFrom(e.target.value)} />
-            </label>
-          </div>
-        </details>
-      )}
+      <MoreFields title={t('habits.more')} holds={t(habit ? 'habits.moreHoldsEdit' : 'habits.moreHolds')} open={differs}>
+        <label className="field">
+          <span>{t('habits.cue')}</span>
+          <input maxLength={200} value={cue} placeholder={t('habits.cuePlaceholder')} onChange={(e) => setCue(e.target.value)} />
+        </label>
+        {goal.goal_type === 'quantity' && <WeekdayPicker value={goal.weekdays} onChange={(weekdays) => setGoal({ ...goal, weekdays })} />}
+        {/* A limit is over only with its day: there is no moment to remind of it */}
+        {!goal.at_most && <ReminderTimes value={reminders} onChange={setReminders} />}
+        <ColorPicker value={color} onChange={setColor} />
+        <GroupSelect value={groupId} onChange={setGroupId} />
+        {!habit && (
+          <label className="field">
+            <span>{t('habits.startsOn')}</span>
+            <input type="date" required value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+        )}
+      </MoreFields>
       {action.isError && <p className="error m-0" role="alert">{errorText(action.error)}</p>}
       <button type="submit" className="button primary" disabled={action.isPending || !valid}>
         {t(habit ? 'common.save' : 'habits.create')}

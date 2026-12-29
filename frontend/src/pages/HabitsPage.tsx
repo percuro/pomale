@@ -7,7 +7,7 @@ import { HabitList } from '../components/habits/HabitList';
 import { Pauses } from '../components/habits/Pauses';
 import { ShortcutPanel } from '../components/habits/ShortcutPanel';
 import { Sheet } from '../components/common/Sheet';
-import { CalendarIcon, ListIcon, PantryIcon } from '../components/Icons';
+import { CalendarIcon, CheckCircleIcon, ListIcon, PantryIcon } from '../components/Icons';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { useGoalSummary } from '../hooks/useGoalSummary';
 import { useGroups, usePauses } from '../hooks/useGroups';
@@ -16,6 +16,7 @@ import { useDemo } from '../hooks/useMeta';
 import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useErrorText, useI18n } from '../i18n/context';
+import { EXAMPLES } from '../lib/examples';
 import type { Habit } from '../lib/types';
 
 type Show = (name: string | null) => void;
@@ -47,13 +48,33 @@ export function HabitsPage() {
       {done && <div className="notice ok" role="status"><p>{done}</p></div>}
       {habits.isPending && <p>{t('app.loading')}</p>}
       {habits.isError && <p className="error" role="alert">{errorText(habits.error)}</p>}
-      {habits.isSuccess && active.length === 0 && <p className="empty">{t('habits.empty')}</p>}
+      {habits.isSuccess && active.length === 0 && <p className="says">{t('habits.empty')}</p>}
       <div className="settings">
+        {habits.isSuccess && active.length === 0 && <div><Examples show={change} /></div>}
         {active.length > 0 && <div><HabitList habits={active} groups={groups.data ?? []} onOpen={(habit) => change(`habit-${habit.id}`)} /></div>}
         <div><Frame show={change} archived={archived.length} /></div>
       </div>
       {open && <OpenSheet name={open} habits={habits.data ?? []} show={change} onClose={close} />}
     </>
+  );
+}
+
+/** Something to begin with, one for each way to count. A tap fills the form, nothing is created yet. */
+function Examples({ show }: { show: Show }) {
+  const { t } = useI18n();
+  const summary = useGoalSummary();
+  return (
+    <SettingGroup title={t('habits.examples')}>
+      {EXAMPLES.map((example) => (
+        <SettingRow
+          key={example.id}
+          icon={<CheckCircleIcon />}
+          title={t(example.name)}
+          value={summary({ ...example, unit: example.unit ? t(example.unit) : null })}
+          onOpen={() => show(`new-${example.id}`)}
+        />
+      ))}
+    </SettingGroup>
   );
 }
 
@@ -90,7 +111,7 @@ function usePauseLine(): string | undefined {
     : format.dateRange(next.start_on, next.end_on);
 }
 
-/** The sheet of that name: new, groups, group-<id>, pauses, archived, habit-<id>, habit-<id>-edit, habit-<id>-shortcut. */
+/** The sheet of that name: new, new-<example>, groups, group-<id>, pauses, archived, habit-<id>, habit-<id>-edit, habit-<id>-shortcut. */
 function OpenSheet({ name, habits, show, onClose }: { name: string; habits: Habit[]; show: Show; onClose: (message?: string) => void }) {
   const { t } = useI18n();
   const demo = useDemo();
@@ -105,7 +126,7 @@ function OpenSheet({ name, habits, show, onClose }: { name: string; habits: Habi
   );
   switch (kind) {
     case 'new':
-      return sheet(t('habits.new'), t('habits.newQuestion'), <HabitForm onDone={(created) => onClose(t('habits.created', { name: created }))} />, { fields: true });
+      return sheet(t('habits.new'), t('habits.newQuestion'), <HabitForm example={EXAMPLES.find((one) => one.id === id)} onDone={(created) => onClose(t('habits.created', { name: created }))} />, { fields: true });
     case 'groups':
       return sheet(t('groups.title'), t('groups.question'), <Groups onEdit={(group) => show(`group-${group.id}`)} />, { text: t('groups.intro') });
     case 'group': {

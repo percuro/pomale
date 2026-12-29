@@ -92,6 +92,17 @@ class ShortcutApiTest(unittest.TestCase):
         day = self.client.get("/v1/days").json()["habits"][2]["days"][1]
         self.assertEqual((day["value"], day["state"], day["version"]), (9, "done", 3))
 
+    def test_a_limit_counts_and_says_what_it_allows(self):
+        coffee = self.client.post(
+            "/v1/habits", json={"name": "Coffee", "goal_type": "quantity", "target": 1, "at_most": True}
+        ).json()
+        url = f"/v1/habits/{coffee['id']}/shortcut-tokens"
+        token = self.client.post(url, json={"label": "iPhone"}).json()["token"]
+        first = self.tap(coffee["id"], token).json()
+        self.assertEqual((first["value"], first["done"], first["message"]), (1, True, "Coffee: 1, limit 1"))
+        second = self.tap(coffee["id"], token).json()
+        self.assertEqual((second["value"], second["done"], second["message"]), (2, False, "Coffee: 2, limit 1"))
+
     def test_quantity_counts_on_top_of_a_value_set_in_the_app(self):
         water = self.client.post("/v1/habits", json={"name": "Water", "goal_type": "quantity", "target": 8}).json()
         token = self.client.post(f"/v1/habits/{water['id']}/shortcut-tokens", json={"label": "iPhone"}).json()["token"]

@@ -161,8 +161,8 @@ test('a sheet closes with its cross, with Escape and beside it, and gives the fo
   const { page } = account;
   await createHabit(account.context.request, 'Lesen');
   await page.goto('/today');
-  const opener = page.getByRole('button', { name: 'Lesen: Notiz' });
-  const sheet = page.getByRole('dialog', { name: /^Notiz: Lesen, / });
+  const opener = page.getByRole('button', { name: 'Mehr zu Lesen' });
+  const sheet = page.getByRole('dialog', { name: 'Lesen' });
   for (const close of [
     () => sheet.getByRole('button', { name: 'Schließen' }).click(),
     () => page.keyboard.press('Escape'),
@@ -171,7 +171,7 @@ test('a sheet closes with its cross, with Escape and beside it, and gives the fo
     // With the keyboard: Safari gives a button no focus on a tap
     await opener.focus();
     await page.keyboard.press('Enter');
-    await expect(sheet.getByLabel('Notiz (optional)')).toBeFocused();
+    await expect(sheet.getByRole('heading', { name: 'Heute' })).toBeFocused();
     // Come to rest: a click a few milliseconds after opening, faster than a hand, can miss in WebKit
     await sheet.evaluate(async (element) => {
       await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished));

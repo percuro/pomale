@@ -15,6 +15,10 @@ GOAL_TYPE_HELP = (
     "`quantity`: an amount of `target` per planned day"
 )
 TARGET_HELP = "`weekly_count`: times per week; `quantity`: amount per day; null for `days`"
+AT_MOST_HELP = (
+    "Quantity goals only: `target` is a limit, not something to reach. Such a day is `done` as long as the limit is "
+    "kept, also without an entry, and `open` once it is passed; today does not count in a quota yet"
+)
 STATE_HELP = (
     "`open`: planned, not done yet; `done`; `partial`: quantity below its target; `extra_done`: done on a day "
     "that was not planned (never hurts the quota); `not_planned`; `paused`; `future`: after today"
@@ -22,13 +26,18 @@ STATE_HELP = (
 VERSION_HELP = "Grows with every change of this day; send it back as `base_version` to detect conflicts"
 
 
-def check_goal(goal_type: str | None, target: int | None) -> None:
+def check_goal(goal_type: str | None, target: int | None, at_most: bool = False) -> None:
     """Raise ValueError unless the target fits the goal type (None = keep the current type)."""
     if goal_type == "days" and target is not None:
         raise ValueError("A days goal has no target")
     if goal_type == "weekly_count" and (target is None or not 1 <= target <= WEEKLY_TARGET_MAX):
         raise ValueError(f"A weekly goal needs a target from 1 to {WEEKLY_TARGET_MAX}")
-    if goal_type == "quantity" and (target is None or not 1 <= target <= QUANTITY_TARGET_MAX):
+    if at_most and goal_type != "quantity":
+        raise ValueError("Only a quantity goal can be a limit")
+    if at_most:
+        if target is None or not 0 <= target <= QUANTITY_TARGET_MAX:
+            raise ValueError(f"A limit needs a target from 0 to {QUANTITY_TARGET_MAX}")
+    elif goal_type == "quantity" and (target is None or not 1 <= target <= QUANTITY_TARGET_MAX):
         raise ValueError(f"A quantity goal needs a target from 1 to {QUANTITY_TARGET_MAX}")
 
 
@@ -84,6 +93,7 @@ class HabitCreate(_NameMixin, _RemindersMixin):
     start_on: date | None = None
     goal_type: GoalTypeLiteral = "days"
     target: int | None = None
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
     unit: str | None = Field(default=None, max_length=20)
     color: str | None = None
     group_id: int | None = None
@@ -91,7 +101,7 @@ class HabitCreate(_NameMixin, _RemindersMixin):
 
     @model_validator(mode="after")
     def goal_fits(self) -> Self:
-        check_goal(self.goal_type, self.target)
+        check_goal(self.goal_type, self.target, self.at_most)
         if self.goal_type == "weekly_count":
             # any day counts toward a weekly goal
             self.weekdays = 127
@@ -116,11 +126,12 @@ class ScheduleUpdate(BaseModel):
     valid_from: date | None = None
     goal_type: GoalTypeLiteral | None = None
     target: int | None = None
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
 
     @model_validator(mode="after")
     def goal_fits(self) -> Self:
-        if self.goal_type is not None:
-            check_goal(self.goal_type, self.target)
+        if self.goal_type is not None or self.at_most:
+            check_goal(self.goal_type, self.target, self.at_most)
         if self.goal_type == "weekly_count":
             self.weekdays = 127
         return self
@@ -133,6 +144,7 @@ class ScheduleRead(BaseModel):
     weekdays: int = Field(description=WEEKDAYS_HELP)
     goal_type: GoalTypeLiteral = Field(description=GOAL_TYPE_HELP)
     target: int | None = Field(description=TARGET_HELP)
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
 
 
 class HabitRead(BaseModel):
@@ -145,6 +157,7 @@ class HabitRead(BaseModel):
     weekdays: int = Field(description=WEEKDAYS_HELP + ". The plan in effect today")
     goal_type: GoalTypeLiteral = Field(description=GOAL_TYPE_HELP)
     target: int | None = Field(description=TARGET_HELP)
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
     unit: str | None = Field(description="Unit of a quantity goal, e.g. glasses")
     color: str | None
     group_id: int | None
@@ -231,16 +244,17 @@ DayStateLiteral = Literal["not_planned", "open", "done", "extra_done", "future",
 
 
 class DayRead(BaseModel):
-    """One day of one habit. goal_type, target, planned, paused, done and value are the raw
+    """One day of one habit. goal_type, target, at_most, planned, paused, done and value are the raw
     input of the evaluation (day_service.evaluate), so clients can re-evaluate offline changes."""
 
     date: date
     state: DayStateLiteral = Field(description=STATE_HELP)
     planned: bool
-    done: bool = Field(description="days and weekly goals: checked off; quantity goals: target reached")
+    done: bool = Field(description="days and weekly goals: checked off; quantity goals: target reached or limit kept")
     version: int = Field(description=VERSION_HELP)
     goal_type: GoalTypeLiteral
     target: int | None = Field(description="quantity: per day; weekly goal: this week's target, reduced for pauses")
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
     paused: bool
     value: int | None = Field(description="Amount of a quantity goal; null for other goals")
     note: str | None
@@ -268,6 +282,7 @@ class HabitDaysRead(BaseModel):
     # the plan in effect today
     goal_type: GoalTypeLiteral
     target: int | None
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
     unit: str | None
     color: str | None
     group_id: int | None
@@ -283,12 +298,18 @@ class DaysRead(BaseModel):
     end: date
     groups: list[GroupRead]
     habits: list[HabitDaysRead]
+    quiet_since: date | None = Field(
+        default=None,
+        description="Set when the range contains today and at least 14 days without any entry lie behind the account "
+        "(pauses for all habits not counted): the first of these days. null for keys limited to certain habits",
+    )
 
 
 class CheckinUpdate(BaseModel):
     """Set the state of a day: `done`, or `value` for quantity goals (never both).
 
-    `done` on a quantity goal sets the value to the target (true) or 0 (false).
+    `done` on a quantity goal sets the value to the target (true) or 0 (false); on a limit true
+    means all that it allows.
     """
 
     done: bool | None = None
@@ -353,6 +374,7 @@ class HistoryHabitRead(BaseModel):
     archived: bool
     goal_type: GoalTypeLiteral
     target: int | None
+    at_most: bool = Field(default=False, description=AT_MOST_HELP)
     unit: str | None
     color: str | None
     group_id: int | None
@@ -390,7 +412,8 @@ class TodayDayRead(BaseModel):
 
 
 class TodayRead(BaseModel):
-    """What is still open today, for shortcuts, widgets and home automation."""
+    """What is still open today, for shortcuts, widgets and home automation. Limits ("at most 2 coffees")
+    ask for nothing and are left out."""
 
     date: _dt.date = Field(description="The account's today, with its time zone and day end")
     due: int = Field(description="Habits due today")

@@ -75,9 +75,12 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.goto('/today');
     await heading(page);
-    await todayRow(page, plain).getByRole('button', { name: `${plain}: Notiz` }).click();
+    await todayRow(page, plain).getByRole('button', { name: `Mehr zu ${plain}` }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await scan('note dialog');
+    await scan('sheet of a habit today');
+    await page.getByRole('dialog').getByRole('button', { name: /^Notiz/ }).click();
+    await expect(page.getByLabel('Notiz (optional)')).toBeVisible();
+    await scan('note');
     await page.keyboard.press('Escape');
 
     await context.setOffline(true);
@@ -120,11 +123,11 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.goto('/account');
     await heading(page);
-    const keys = await openRow(page, 'API-Schlüssel');
+    const keys = await openRow(page, 'Schlüssel für andere Apps');
     await keys.getByLabel('Name').fill(uniqueName('Skript'));
     await keys.getByRole('button', { name: 'Schlüssel anlegen' }).click();
     await expect(keys.getByRole('status').filter({ hasText: 'angelegt' })).toBeVisible();
-    await scan('new API key');
+    await scan('new key');
     await page.goto('/admin');
     await heading(page);
     await page.getByRole('button', { name: 'Einladen', exact: true }).click();
@@ -188,7 +191,7 @@ for (const scheme of ['light', 'dark'] as const) {
     };
 
     await visit('/habits?open=new');
-    await dialog.getByText('Farbe, Erinnerung, Beginn').click();
+    await dialog.getByText('Mehr', { exact: true }).click();
     await expect(dialog.getByLabel('Beginnt am')).toBeVisible();
     await scan('new habit');
 
@@ -216,7 +219,7 @@ for (const scheme of ['light', 'dark'] as const) {
       password: () => dialog.getByLabel('Aktuelles Passwort'),
       devices: () => dialog.getByRole('listitem').filter({ hasText: 'dieses Gerät' }),
       keys: () => dialog.getByRole('button', { name: 'Schlüssel anlegen' }),
-      data: () => dialog.getByText(/nur in ein Konto ohne Gewohnheiten/),
+      data: () => dialog.getByText(/nur in einen Zugang ohne Gewohnheiten/),
       delete: () => dialog.getByRole('button', { name: 'Endgültig löschen' }),
       appearance: () => dialog.getByRole('radio', { name: 'Dunkel' }),
     };
@@ -255,7 +258,7 @@ test('the English interface has no violations', async ({ browser, baseURL, reque
 test('after a change of page the focus is at the start of the content', async ({ page }) => {
   await page.goto('/today');
   await heading(page);
-  await page.getByRole('navigation', { name: 'Ansichten' }).getByRole('link', { name: 'Woche' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Woche' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Woche' })).toBeVisible();
   await expect(page.locator('main#content')).toBeFocused();
   await expect(page.locator('#page-announcer')).toHaveText('Woche');

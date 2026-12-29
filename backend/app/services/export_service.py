@@ -7,7 +7,7 @@ from app.services.day_service import Entry, evaluate_range, week_start
 
 # Stable from 1.0 on: fixed English column names and machine values (the states of the API) in every
 # language, so scripts keep working; new columns only go at the end
-COLUMNS = ("date", "habit", "cue", "planned", "state", "value", "target", "note")
+COLUMNS = ("date", "habit", "cue", "planned", "state", "value", "target", "note", "at_most")
 
 
 def _cell(value: str | None) -> str:
@@ -55,6 +55,7 @@ def export_csv(repository: HabitRepository, user_id: int, start: date | None, en
                     "" if info.value is None else str(info.value),
                     "" if info.target is None or info.goal_type == "days" else str(info.target),
                     _cell(note),
+                    "yes" if info.at_most else "no",
                 )
             )
     rows.sort(key=lambda row: (row[0], row[1]))

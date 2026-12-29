@@ -1,6 +1,9 @@
 import type { ApiToken, TokenScope } from './types';
 
+/** What a key made by hand can have */
 export const TOKEN_SCOPES: TokenScope[] = ['read', 'checkin'];
+/** What the household's overview can ask for (pages/ConnectPage.tsx) */
+export const CONNECT_SCOPES: TokenScope[] = [...TOKEN_SCOPES, 'invite'];
 export const TOKEN_EXPIRY_DAYS = [30, 90, 365] as const;
 export type TokenExpiry = (typeof TOKEN_EXPIRY_DAYS)[number] | null;
 

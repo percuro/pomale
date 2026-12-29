@@ -65,7 +65,13 @@ def export_account(db: Session, user: User, now: datetime | None = None) -> Acco
                 group_ref=group_refs.get(habit.group_id) if habit.group_id is not None else None,
                 created_at=habit.created_at,
                 schedules=[
-                    ExportSchedule(valid_from=s.valid_from, weekdays=s.weekdays, goal_type=s.goal_type, target=s.target)
+                    ExportSchedule(
+                        valid_from=s.valid_from,
+                        weekdays=s.weekdays,
+                        goal_type=s.goal_type,
+                        target=s.target,
+                        at_most=s.at_most,
+                    )
                     for s in sorted(habit.schedules, key=lambda s: s.valid_from)
                 ],
                 reminders=[r.time for r in sorted(habit.reminders, key=lambda r: r.time)],
@@ -120,7 +126,13 @@ def import_account(db: Session, user: User, data: AccountExport) -> ImportResult
                 created_at=(item.created_at or now).replace(tzinfo=None),
             )
             habit.schedules = [
-                HabitSchedule(valid_from=s.valid_from, weekdays=s.weekdays, goal_type=s.goal_type, target=s.target)
+                HabitSchedule(
+                    valid_from=s.valid_from,
+                    weekdays=s.weekdays,
+                    goal_type=s.goal_type,
+                    target=s.target,
+                    at_most=s.at_most,
+                )
                 for s in item.schedules
             ]
             habit.reminders = [HabitReminder(time=t) for t in item.reminders]

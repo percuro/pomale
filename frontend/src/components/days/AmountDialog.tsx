@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useI18n } from '../../i18n/context';
+import { amountText } from '../../lib/limits';
 import { Sheet } from '../common/Sheet';
 import { MinusIcon, PlusIcon } from '../Icons';
 
@@ -9,6 +10,7 @@ export function AmountDialog({
   date,
   value,
   target,
+  atMost,
   unit,
   onSave,
   onClose,
@@ -17,6 +19,7 @@ export function AmountDialog({
   date: string;
   value: number;
   target: number;
+  atMost?: boolean;
   unit: string | null;
   onSave: (value: number) => void;
   onClose: () => void;
@@ -44,7 +47,7 @@ export function AmountDialog({
     >
       <form className="dialog-body" onSubmit={submit}>
         <label htmlFor={fieldId}>
-          {t('week.amountLabel')} ({unit ? t('today.amountUnit', { value: parsed, target, unit }) : t('today.amount', { value: parsed, target })})
+          {t('week.amountLabel')} ({t(...amountText({ at_most: atMost, value: parsed, target }, unit))})
         </label>
         <div className="stepper amount-stepper">
           <button type="button" className="button icon" aria-label={t('today.less', { name: habitName })} onClick={() => setAmount(String(Math.max(0, parsed - 1)))}>

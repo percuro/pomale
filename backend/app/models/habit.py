@@ -11,6 +11,7 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -73,7 +74,8 @@ class HabitSchedule(Base):
 
     goal_type "days": check off on the planned weekdays (target is NULL).
     goal_type "weekly_count": target check-ins per week on any day (weekdays 127, or 0).
-    goal_type "quantity": reach target per planned day, e.g. 8 glasses.
+    goal_type "quantity": reach target per planned day, e.g. 8 glasses; with at_most the target is
+    a limit instead, e.g. at most 2 coffees, and 0 means none at all.
     """
 
     __tablename__ = "habit_schedules"
@@ -81,9 +83,13 @@ class HabitSchedule(Base):
         UniqueConstraint("habit_id", "valid_from", name="uq_habit_schedule_valid_from"),
         CheckConstraint("weekdays BETWEEN 0 AND 127", name="ck_habit_schedule_weekdays"),
         CheckConstraint(
-            "(goal_type = 'days' AND target IS NULL)"
-            f" OR (goal_type = 'weekly_count' AND target IS NOT NULL AND target BETWEEN 1 AND {WEEKLY_TARGET_MAX})"
-            f" OR (goal_type = 'quantity' AND target IS NOT NULL AND target BETWEEN 1 AND {QUANTITY_TARGET_MAX})",
+            "(goal_type = 'days' AND target IS NULL AND at_most = 0)"
+            f" OR (goal_type = 'weekly_count' AND target IS NOT NULL AND target BETWEEN 1 AND {WEEKLY_TARGET_MAX}"
+            " AND at_most = 0)"
+            f" OR (goal_type = 'quantity' AND target IS NOT NULL AND target BETWEEN 1 AND {QUANTITY_TARGET_MAX}"
+            " AND at_most = 0)"
+            f" OR (goal_type = 'quantity' AND target IS NOT NULL AND target BETWEEN 0 AND {QUANTITY_TARGET_MAX}"
+            " AND at_most = 1)",
             name="ck_habit_schedule_goal",
         ),
     )
@@ -94,6 +100,7 @@ class HabitSchedule(Base):
     weekdays: Mapped[int] = mapped_column(Integer, nullable=False)
     goal_type: Mapped[str] = mapped_column(String(16), nullable=False, default="days", server_default="days")
     target: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    at_most: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("0"))
 
     habit: Mapped[Habit] = relationship(back_populates="schedules")
 

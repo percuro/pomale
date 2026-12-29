@@ -90,14 +90,18 @@ test('a note is saved without touching the check-off', async ({ page, request })
   const habit = await createHabit(request, name);
   const day = await today(request);
   await page.goto('/today');
-  await todayRow(page, name).getByRole('button', { name: `${name}: Notiz` }).click();
+  await todayRow(page, name).getByRole('button', { name: `Mehr zu ${name}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Notiz/ }).click();
   const dialog = page.getByRole('dialog', { name: new RegExp(`Notiz: ${name}`) });
+  await expect(dialog.getByLabel('Notiz (optional)')).toBeFocused();
   await dialog.getByLabel('Notiz (optional)').fill('Knie zwickt');
   await dialog.getByRole('button', { name: 'Notiz speichern' }).click();
   await expect(dialog).toBeHidden();
   await expect.poll(async () => (await dayOf(request, habit.id, day)).note).toBe('Knie zwickt');
   expect((await dayOf(request, habit.id, day)).state).toBe('open');
-  await expect(todayRow(page, name).getByRole('button', { name: new RegExp(`${name}: Notiz \\(hat eine Notiz\\)`) })).toBeVisible();
+  await expect(todayRow(page, name)).toContainText('Knie zwickt');
+  await todayRow(page, name).getByRole('button', { name: `Mehr zu ${name} (hat eine Notiz)` }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Notiz.*Knie zwickt/ })).toBeVisible();
 });
 
 test('sorting with the keyboard only', async ({ page, request }) => {

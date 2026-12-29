@@ -39,10 +39,13 @@ def list_days(
 ):
     start = start or week_start(today)
     end = end or start + timedelta(days=6)
-    result = CheckinService(HabitRepository(db)).days(user.id, start, end, today, effective_timezone_name(user))
+    service = CheckinService(HabitRepository(db))
+    result = service.days(user.id, start, end, today, effective_timezone_name(user))
     allowed = allowed_habit_ids(request)
     if allowed is not None:
         result.habits = [habit for habit in result.habits if habit.id in allowed]
+    elif start <= today <= end:
+        result.quiet_since = service.quiet_since(user.id, today)
     return result
 
 
@@ -72,7 +75,7 @@ def today_summary(
         if habit.archived or (allowed is not None and habit.id not in allowed):
             continue
         day = habit.days[0]
-        if day.state not in DUE_STATES:
+        if day.at_most or day.state not in DUE_STATES:
             continue
         due += 1
         if day.state not in OPEN_STATES:
@@ -114,7 +117,7 @@ def _last_days(db: Session, user, today: date, allowed: set[int] | None) -> list
         if allowed is not None and habit.id not in allowed:
             continue
         for day in habit.days:
-            if day.state in DUE_STATES:
+            if day.state in DUE_STATES and not day.at_most:
                 counts[day.date][0] += 1
                 counts[day.date][1] += day.state not in OPEN_STATES
     return [TodayDayRead(date=day, due=due, done=done) for day, (due, done) in counts.items()]

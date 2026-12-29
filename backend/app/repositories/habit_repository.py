@@ -51,17 +51,26 @@ class HabitRepository:
         return habit
 
     def upsert_schedule(
-        self, habit: Habit, valid_from: date, weekdays: int, goal_type: str = "days", target: int | None = None
+        self,
+        habit: Habit,
+        valid_from: date,
+        weekdays: int,
+        goal_type: str = "days",
+        target: int | None = None,
+        at_most: bool = False,
     ) -> None:
         for schedule in habit.schedules:
             if schedule.valid_from == valid_from:
                 schedule.weekdays = weekdays
                 schedule.goal_type = goal_type
                 schedule.target = target
+                schedule.at_most = at_most
                 break
         else:
             habit.schedules.append(
-                HabitSchedule(valid_from=valid_from, weekdays=weekdays, goal_type=goal_type, target=target)
+                HabitSchedule(
+                    valid_from=valid_from, weekdays=weekdays, goal_type=goal_type, target=target, at_most=at_most
+                )
             )
 
     def delete_schedules_after(self, habit: Habit, day: date) -> None:
@@ -83,6 +92,14 @@ class HabitRepository:
                     Checkin.local_date >= start,
                     Checkin.local_date <= end,
                 )
+            )
+        )
+
+    def last_entry_before(self, habit_ids: list[int], day: date) -> date | None:
+        """The last day before `day` on which one of the habits was checked off or got an amount."""
+        return self.db.scalar(
+            select(func.max(Checkin.local_date)).where(
+                Checkin.habit_id.in_(habit_ids), Checkin.local_date < day, Checkin.done.is_(True)
             )
         )
 

@@ -66,6 +66,14 @@ class TodayApiTest(unittest.TestCase):
         today = self.client.get("/v1/today").json()
         self.assertEqual([(d["due"], d["done"]) for d in today["last_days"][-2:]], [(1, 1), (0, 0)])
 
+    def test_limits_ask_for_nothing(self):
+        coffee = self.habit("Kaffee", goal_type="quantity", target=2, at_most=True)
+        self.client.put(f"/v1/habits/{coffee['id']}/days/2026-11-23", json={"value": 5})
+        self.client.put(f"/v1/habits/{coffee['id']}/days/2026-11-24", json={"value": 3})
+        today = self.client.get("/v1/today").json()
+        self.assertEqual((today["due"], today["done"], today["open"]), (0, 0, []))
+        self.assertEqual([(d["due"], d["done"]) for d in today["last_days"]], [(0, 0)] * 7)
+
     def test_all_done_and_nothing_due(self):
         self.assertEqual(self.client.get("/v1/today").json()["message"], "Heute ist nichts geplant.")
         habit = self.habit("Lesen")

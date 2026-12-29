@@ -8,9 +8,9 @@ function rawDay(day: Day, op: QueuedOp | undefined): RawDay {
   let value = day.value ?? 0;
   if (op) {
     done = op.done;
-    if (day.goal_type === 'quantity') value = op.value ?? (op.done ? (day.target ?? 1) : 0);
+    if (day.goal_type === 'quantity') value = op.value ?? (op.done ? (day.target ?? (day.at_most ? 0 : 1)) : 0);
   }
-  return { date: day.date, goal_type: day.goal_type, target: day.target, planned: day.planned, paused: day.paused, done, value };
+  return { date: day.date, goal_type: day.goal_type, target: day.target, at_most: day.at_most, planned: day.planned, paused: day.paused, done, value };
 }
 
 /**
@@ -29,9 +29,11 @@ export function overlay(data: DaysResponse, ops: QueuedOp[], today: string): Day
       const days = habit.days.map((day, i) => {
         const op = byKey.get(`${habit.id}:${day.date}`);
         const evaluated = result.days[i];
+        // What was put away today is not open any more
+        const over = habit.archived && day.date === today && (evaluated.state === 'open' || evaluated.state === 'partial');
         return {
           ...day,
-          state: evaluated.state,
+          state: over ? 'not_planned' : evaluated.state,
           done: evaluated.done,
           value: day.goal_type === 'quantity' ? raw[i].value : day.value,
           pending: Boolean(op),

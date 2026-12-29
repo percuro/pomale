@@ -32,7 +32,7 @@ test.describe('demo instance', () => {
     await page.goto('/account');
     const main = page.getByRole('main');
     await expect(main.getByRole('button', { name: /^Deine Daten/ })).toBeVisible();
-    for (const name of ['Passwort', 'Geräte', 'API-Schlüssel', 'Konto löschen']) {
+    for (const name of ['Passwort', 'Geräte', 'Schlüssel für andere Apps', 'Zugang löschen']) {
       await expect(main.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveCount(0);
     }
     const data = await openRow(page, 'Deine Daten');

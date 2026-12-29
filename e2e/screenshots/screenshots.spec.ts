@@ -20,7 +20,7 @@ const SHOTS: Record<string, { page: string; heading: string; schemes: ('light' |
 async function signIn(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Open the demo' }).click();
-  await expect(page.getByRole('navigation', { name: 'Views' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible();
   // The demo banner is not part of the product
   await page.addStyleTag({ content: '.demo-banner { display: none !important; }' });
 }

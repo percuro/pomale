@@ -30,6 +30,7 @@ class ScheduleLike(Protocol):
     weekdays: int
     goal_type: str
     target: int | None
+    at_most: bool
 
 
 class PauseLike(Protocol):
@@ -42,6 +43,8 @@ class Plan:
     weekdays: int = 0
     goal_type: str = "days"
     target: int | None = None
+    # quantity only: the target is a limit, not something to reach
+    at_most: bool = False
 
 
 NO_PLAN = Plan()
@@ -69,13 +72,15 @@ class RawDay:
     done: bool
     # quantity: amount so far; 0 otherwise
     value: int = 0
+    # quantity: the target is a limit
+    at_most: bool = False
 
 
 @dataclass(frozen=True)
 class DayInfo:
     date: date
     planned: bool
-    # days and weekly_count: checked off; quantity: target reached
+    # days and weekly_count: checked off; quantity: target reached; a limit: kept so far
     done: bool
     state: DayState
     goal_type: str = "days"
@@ -83,6 +88,7 @@ class DayInfo:
     paused: bool = False
     # quantity only
     value: int | None = None
+    at_most: bool = False
 
 
 @dataclass(frozen=True)
@@ -138,7 +144,12 @@ def plan_for(schedules: Sequence[ScheduleLike], day: date) -> Plan:
     current = NO_PLAN
     for schedule in sorted(schedules, key=lambda s: s.valid_from):
         if schedule.valid_from <= day:
-            current = Plan(schedule.weekdays, getattr(schedule, "goal_type", None) or "days", schedule.target)
+            current = Plan(
+                schedule.weekdays,
+                getattr(schedule, "goal_type", None) or "days",
+                schedule.target,
+                bool(getattr(schedule, "at_most", False)),
+            )
         else:
             break
     return current
@@ -154,6 +165,11 @@ def is_planned(schedules: Sequence[ScheduleLike], day: date) -> bool:
 
 def is_paused(pauses: Sequence[PauseLike], day: date) -> bool:
     return any(pause.start_on <= day <= pause.end_on for pause in pauses)
+
+
+def checked_off_value(plan: Plan) -> int:
+    """The amount a mere check-off stands for: the target; for a limit all it allows."""
+    return (plan.target or 0) if plan.at_most else (plan.target or 1)
 
 
 def reduced_target(target: int, active_days: int) -> int:
@@ -210,7 +226,7 @@ def raw_days(
                     value = entry.value
                 elif done:
                     # checked off before the habit became a quantity goal
-                    value = target or 1
+                    value = checked_off_value(plan)
             elif plan.goal_type == "weekly_count":
                 target = week_target
             result.append(
@@ -222,6 +238,7 @@ def raw_days(
                     paused=is_paused_day,
                     done=done,
                     value=value,
+                    at_most=plan.at_most,
                 )
             )
         monday += timedelta(days=7)
@@ -244,6 +261,13 @@ def _state(day: RawDay, today: date, counted: int, week_checked: int) -> tuple[D
             return "open", False, False
         # past days without a check-in are never "missed" for weekly goals
         return "not_planned", False, False
+    if day.at_most:
+        # A limit is kept until it is passed, also without any entry. A day it does not apply to
+        # says nothing, whatever was entered
+        if day.planned:
+            within = day.value <= (day.target or 0)
+            return ("done" if within else "open"), within, False
+        return ("paused" if day.paused else "not_planned"), False, False
     if day.goal_type == "quantity":
         reached = day.target is not None and day.value >= day.target
         if day.planned:
@@ -268,6 +292,8 @@ def evaluate(days: Sequence[RawDay], today: date, start: date, end: date) -> Eva
     Quota, "4 of 5":
     - days and quantity goals: planned days before today are due; today only once it is done.
       Unplanned, paused and future days never count; extra check-ins do not count.
+    - limits ("at most 2"): planned days before today are due and done if the limit was kept.
+      Today never counts: until the day is over nobody knows.
     - weekly goals: a finished week adds its target to "due" and its check-ins (at most the
       target) to "done". The running week adds only what is already done, to both.
       A range that cuts a week counts the whole week.
@@ -304,9 +330,11 @@ def evaluate(days: Sequence[RawDay], today: date, start: date, end: date) -> Eva
                         target=day.target,
                         paused=day.paused,
                         value=day.value if day.goal_type == "quantity" else None,
+                        at_most=day.at_most,
                     )
                 )
-                if day.goal_type != "weekly_count" and day.planned and day.date <= today:
+                decided = day.date < today or (day.date == today and not day.at_most)
+                if day.goal_type != "weekly_count" and day.planned and decided:
                     if day.date < today or done:
                         week_due += 1
                     if done:

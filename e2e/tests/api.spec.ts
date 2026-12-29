@@ -10,7 +10,7 @@ test('an API key reads what is open, cannot check off without permission, and st
   const name = uniqueName('Lesen');
   const habit = await createHabit(request, name);
   await page.goto('/account');
-  const keys = await openRow(page, 'API-Schlüssel');
+  const keys = await openRow(page, 'Schlüssel für andere Apps');
   const label = uniqueName('Skript');
   await keys.getByLabel('Name').fill(label);
   await keys.getByRole('button', { name: 'Schlüssel anlegen' }).click();
@@ -67,7 +67,7 @@ test('a JSON export moves into an empty account', async ({ request, browser, bas
   await expect(section.getByText(`Importiert: ${habits} Gewohnheiten`)).toBeVisible();
   // Not empty any more: no second import
   await page.reload();
-  await expect(section.getByText(/nur in ein Konto ohne Gewohnheiten/)).toBeVisible();
+  await expect(section.getByText(/nur in einen Zugang ohne Gewohnheiten/)).toBeVisible();
 
   await page.goto('/today');
   await expect(page.locator('li.today-row', { hasText: name })).toContainText('nach dem Frühstück');
