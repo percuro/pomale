@@ -56,7 +56,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   await open(page, '/today');
   await expect(page).toHaveTitle('Heute · pomale');
 
-  const navigation = page.getByRole('navigation', { name: 'Ansichten' });
+  const navigation = page.getByRole('navigation', { name: 'Seiten' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
   await page.setViewportSize({ width: 390, height: 844 });
@@ -71,9 +71,9 @@ test('the window title follows the page, the navigation follows the width', asyn
 
 test('the account page has the way out and, for an administrator, the administration', async ({ page }) => {
   await open(page, '/today');
-  await page.getByRole('link', { name: 'Konto' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Konto' })).toBeVisible();
+  await page.getByRole('link', { name: 'Profil' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Profil' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Abmelden', exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Verwaltung' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung' })).toBeVisible();
+  await page.getByRole('link', { name: 'Verwaltung der Instanz' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung der Instanz' })).toBeVisible();
 });

@@ -95,7 +95,7 @@ test.describe('sign-in through OIDC (Dex)', () => {
     await page.goto('/?via=provider');
     await expect(page).toHaveURL((url) => url.host === DEX && url.pathname.startsWith('/dex/'));
     await dexLogin(page, 'carla@example.org');
-    await expect(page.getByRole('alert')).toContainText('gibt es hier kein Konto');
+    await expect(page.getByRole('alert')).toContainText('gibt es hier keinen Zugang');
     // The way back carries no ?via=provider: the login page stays, no second trip to the provider
     await expect(page.getByRole('button', { name: 'Anmelden mit Dex' })).toBeVisible();
     expect(new URL(page.url()).search).toBe('');
@@ -145,7 +145,7 @@ test.describe('sign-in through OIDC (Dex)', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Anmelden mit Dex' }).click();
     await dexLogin(page, 'carla@example.org');
-    await expect(page.getByRole('alert')).toContainText('gibt es hier kein Konto');
+    await expect(page.getByRole('alert')).toContainText('gibt es hier keinen Zugang');
     // The error is shown once and removed from the address bar
     expect(new URL(page.url()).hash).toBe('');
 

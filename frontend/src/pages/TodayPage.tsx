@@ -76,7 +76,7 @@ export function TodayPage() {
       <div className="page-head stands today-head">
         <p className="subtle">{format.longDate(today)}</p>
         {/* How the day stands is the headline; "Today" stays in the name of the page and of the window */}
-        <h1 data-page={t('today.title')}>
+        <h1 data-title={t('today.title')}>
           {rows.length > 0 ? <><span className="sr-only">{t('today.title')}: </span>{sentence(main, t)}</> : t('today.title')}
         </h1>
         {/* After midnight it still says "yesterday's" date: say why */}

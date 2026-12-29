@@ -2,7 +2,6 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import { Loading, PageFailed } from '../components/layout/Loading';
 import { TodayPage } from '../pages/TodayPage';
-import { WeekPage } from '../pages/WeekPage';
 import { StartPage } from '../pages/StartPage';
 import { lazyPage } from './lazy';
 import { takeConnectRequest } from '../lib/connect';
@@ -39,7 +38,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <StartPage /> },
           { path: 'today', element: <TodayPage /> },
-          { path: 'week', element: <WeekPage /> },
+          { path: 'week', lazy: lazyPage(() => import('../pages/WeekPage'), (m) => m.WeekPage) },
           { path: 'habits', lazy: lazyPage(() => import('../pages/HabitsPage'), (m) => m.HabitsPage) },
           { path: 'history', lazy: lazyPage(() => import('../pages/HistoryPage'), (m) => m.HistoryPage) },
           { path: 'account', lazy: lazyPage(() => import('../pages/AccountPage'), (m) => m.AccountPage) },

@@ -1,8 +1,10 @@
 """The 1.x promise: the stable API (app/api/contract.py) stays compatible with the 1.0 baseline.
 
-The baseline tests/fixtures/openapi-1.0.json is written once for 1.0.0 and never rewritten in 1.x.
-If this test fails, the change breaks scripts, shortcuts or home automations: make it additive
-instead (a new optional field, a new operation) or keep it for 2.0.
+The baselines tests/fixtures/openapi-*.json are written once, for 1.0.0 and for the release that
+added something to the promise (1.7.0: how a start page connects), and never rewritten in 1.x. A new one:
+`json.dumps(stable_schema(app.openapi()), indent=1, ensure_ascii=False)`. If this test fails, the change
+breaks scripts, shortcuts or home automations: make it additive instead (a new optional field, a new
+operation) or keep it for 2.0.
 """
 
 import copy
@@ -13,10 +15,9 @@ from pathlib import Path
 
 from app.api.contract import INTERNAL_NOTE, STABILITY_KEY, STABLE_ROUTES, breaking_changes, stable_schema
 from app.main import app
-from app.models.api_token import SCOPE_INVITE
-from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES
+from app.services.token_service import TOKEN_ROUTES
 
-BASELINE = Path(__file__).parent / "fixtures" / "openapi-1.0.json"
+BASELINES = sorted((Path(__file__).parent / "fixtures").glob("openapi-*.json"))
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -35,9 +36,12 @@ def current() -> dict:
 
 
 class ApiContractTest(unittest.TestCase):
-    def test_the_stable_api_is_compatible_with_1_0(self):
-        baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
-        self.assertEqual(breaking_changes(baseline, current()), [])
+    def test_the_stable_api_is_compatible_with_every_baseline(self):
+        self.assertIn("openapi-1.0.json", [path.name for path in BASELINES])
+        for path in BASELINES:
+            with self.subTest(path.name):
+                baseline = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(breaking_changes(baseline, current()), [])
 
     def test_every_operation_is_marked_stable_or_internal(self):
         schema = app.openapi()
@@ -51,8 +55,8 @@ class ApiContractTest(unittest.TestCase):
                 else:
                     self.assertIn(INTERNAL_NOTE, operation["description"], (method, path))
         self.assertEqual(stable, set(STABLE_ROUTES))
-        # Only how a connection ends itself (connect_service) is reachable and still internal
-        self.assertEqual({TOKEN_ROUTES[route] for route in set(TOKEN_ROUTES) - stable}, {ANY_SCOPE, SCOPE_INVITE})
+        # Whatever a key can reach is part of the promise
+        self.assertEqual(set(TOKEN_ROUTES) - stable, set())
         self.assertIn(("GET", "/health"), stable)
 
     def test_the_stable_schema_has_only_stable_operations_and_their_components(self):

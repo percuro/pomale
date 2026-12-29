@@ -19,6 +19,18 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }
 
+/** Where this device keeps the language chosen on it. */
+export const STORAGE_KEY = 'pomale.locale';
+
+export function storedLocale(): Locale | null {
+  try {
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    return isLocale(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /** First supported language among the browser's preferences, e.g. de-AT → de. */
 export function browserLocale(languages: readonly string[] = globalThis.navigator?.languages ?? []): Locale | null {
   for (const language of languages) {

@@ -47,7 +47,7 @@ export default async function globalSetup(config: FullConfig) {
     await page.getByLabel('Passwort').fill(password);
     await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   }
-  await expect(page.getByRole('navigation', { name: 'Ansichten' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
   await page.context().storageState({ path: '.auth/state.json' });
   await browser.close();
 }

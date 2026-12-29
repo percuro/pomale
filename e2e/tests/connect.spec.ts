@@ -62,7 +62,7 @@ test('the overview is connected once and may then check off, also yesterday', as
   await expect(page.getByText('Hier ist gerade nichts zu bestätigen')).toBeVisible();
   // Listed among the keys, and gone once the overview ends it
   await page.goto('/account');
-  const keys = await openRow(page, 'API-Schlüssel');
+  const keys = await openRow(page, 'Schlüssel für andere Apps');
   // The tests share this account: another one may have left its key
   await expect(keys.getByText('home.example.org').first()).toBeVisible();
   expect((await server.delete('/api/v1/connect/token', { headers })).status()).toBe(204);
@@ -133,7 +133,7 @@ test.describe('somebody the overview invited', () => {
     if (OIDC) await page.getByRole('button', { name: 'Lieber mit einem Passwort' }).click();
     await page.getByLabel('Passwort (mindestens 12 Zeichen)').fill('zweites-passwort-123');
     await page.getByLabel('Passwort wiederholen').fill('zweites-passwort-123');
-    const back = await wayBack(page, () => page.getByRole('button', { name: 'Konto anlegen und verbinden' }).click());
+    const back = await wayBack(page, () => page.getByRole('button', { name: 'Zugang anlegen und verbinden' }).click());
     expect(back.get('state')).toBe(asked.state);
     expect(await collect(back.get('code'), asked.verifier)).toMatchObject({ account: 'Mia', scopes: ['read', 'checkin'] });
 

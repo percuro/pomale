@@ -117,7 +117,7 @@ test('permission refused keeps reminders off', async ({ page }, testInfo) => {
   const section = await openRow(page, 'Erinnerungen');
   await section.getByRole('button', { name: 'Auf diesem Gerät einschalten' }).click();
   await expect(section.getByRole('alert')).toContainText('nicht erlaubt');
-  await expect(section).toContainText('Benachrichtigungen sind blockiert.');
+  await expect(section).toContainText('Mitteilungen sind blockiert.');
 });
 
 test('iPhone in Safari is told to use the home-screen app', async ({ page }, testInfo) => {
@@ -138,5 +138,5 @@ test('reminder hint links to the account when no device is set up', async ({ pag
   const edit = await openRow(page, name);
   await edit.getByRole('button', { name: /^Bearbeiten/ }).click();
   await expect(edit).toContainText('Noch bekommt kein Gerät Erinnerungen.');
-  await expect(edit.getByRole('link', { name: 'Im Konto einschalten' })).toHaveAttribute('href', /\/account/);
+  await expect(edit.getByRole('link', { name: 'Im Profil einschalten' })).toHaveAttribute('href', /\/account/);
 });

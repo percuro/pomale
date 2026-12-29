@@ -18,7 +18,8 @@ class WebTest(unittest.TestCase):
         (dist / "index.html").write_text("<!doctype html><title>app</title>")
         (dist / "assets" / "index-abc.js").write_text("console.log(1)")
         (dist / "sw.js").write_text("self.x=1")
-        (dist / "manifest.webmanifest").write_text("{}")
+        for name in ("manifest.webmanifest", "manifest.de.webmanifest"):
+            (dist / name).write_text("{}")
         (dist / "assets" / "text.woff2").write_bytes(b"wOF2")
         (dist / "icon.svg").write_text("<svg/>")
         self.client = TestClient(create_application(dist))
@@ -44,8 +45,10 @@ class WebTest(unittest.TestCase):
         self.assertIn("immutable", asset.headers["cache-control"])
         self.assertEqual(self.client.get("/assets/missing.js").status_code, 404)
         self.assertEqual(self.client.get("/missing.png").status_code, 404)
-        manifest = self.client.get("/manifest.webmanifest")
-        self.assertEqual(manifest.headers["content-type"], "application/manifest+json")
+        for name in ("manifest.webmanifest", "manifest.de.webmanifest"):
+            manifest = self.client.get(f"/{name}")
+            self.assertEqual(manifest.headers["content-type"], "application/manifest+json")
+            self.assertEqual(manifest.headers["cache-control"], "no-cache")
         self.assertEqual(self.client.get("/assets/text.woff2").headers["content-type"], "font/woff2")
 
     def test_security_headers(self):

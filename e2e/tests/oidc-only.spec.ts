@@ -29,7 +29,7 @@ test.describe('instance without passwords', () => {
     await dexLogin(page, 'anna@example.org');
     await expect(nav(page)).toBeVisible();
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung der Instanz' })).toBeVisible();
 
     // Ben has no account yet: it is created at the first sign-in
     const context = await browser.newContext({ baseURL: OIDC_ONLY_URL, storageState: { cookies: [], origins: [] }, locale: 'de-AT' });
@@ -40,7 +40,7 @@ test.describe('instance without passwords', () => {
     await dexLogin(ben, 'ben@example.org');
     await expect(nav(ben)).toBeVisible();
     await ben.goto('/account');
-    await expect(ben.getByText('Angemeldet als ben (Benutzer')).toBeVisible();
+    await expect(ben.getByText('Angemeldet als ben (Person')).toBeVisible();
     // Passwords are off: no password row or sheet, the link cannot be removed
     const signIn = await openRow(ben, 'Anmeldung mit Dex');
     await expect(signIn).toContainText('Mit Dex verknüpft als ben@example.org');

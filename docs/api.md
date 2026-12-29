@@ -140,7 +140,7 @@ curl -X POST https://habits.example.org/api/v1/connect/token -H "Content-Type: a
 # 201 {"token": "pm_…", "scopes": ["read", "checkin"], "account": "Alex"}
 ```
 
-A wrong secret uses the code up. Scopes this version does not know are left out. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side. Connecting is there for vorzimma, which keeps up with it; it is not part of the stability promise yet.
+A wrong secret uses the code up. Scopes this version does not know are left out. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how a start page ends the connection from its side. How a start page connects and invites is part of the [stability promise](#stability).
 
 ### Inviting somebody from there
 
@@ -162,13 +162,13 @@ Nobody sees anything of the other: whoever comes in this way starts with an empt
 
 From 1.0 on, pomale follows [Semantic Versioning](https://semver.org/) for everything you can build on. **Stable until 2.0** are:
 
-- **The API you can reach with a key:** all operations for `read` and `checkin` in the table [above](#what-a-key-may-do), and `GET /api/health`. They are marked `x-pomale-stability: stable` in the API description.
+- **The API you can reach with a key:** all operations for `read` and `checkin` in the table [above](#what-a-key-may-do), how [vorzimma is connected](#connecting-vorzimma) and lets others in (`POST` and `DELETE /api/v1/connect/token`, `POST /api/v1/connect/invitations`, from 1.7.0), and `GET /api/health`. They are marked `x-pomale-stability: stable` in the API description.
 - **The error format** `{"detail": "…", "code": "…"}` and the codes [below](#errors).
 - **The settings** in [configuration](configuration.md): names, meaning and defaults.
 - **The JSON export** `pomale-export` version 1, and the CSV export's columns and values.
 - **The data volume:** every 1.x starts on the data of an earlier one and migrates it.
 
-Within 1.x, nothing of this is removed or renamed, no request field becomes required, no limit becomes stricter and no field that always had a value becomes null. What may be added: operations, optional request fields, response fields, error codes and values of an enum (a new day state, for example). So **ignore fields and values you do not know** instead of failing on them. A test in every build compares the stable API with the one of 1.0.0.
+Within 1.x, nothing of this is removed or renamed, no request field becomes required, no limit becomes stricter and no field that always had a value becomes null. What may be added: operations, optional request fields, response fields, error codes and values of an enum (a new day state, for example). So **ignore fields and values you do not know** instead of failing on them. A test in every build compares the stable API with the one of 1.0.0, and how a start page connects with the one of 1.7.0.
 
 **Internal** are all other operations under `/api/v1`: signing in, the account, devices, keys, setup, administration, and creating or changing habits, groups and pauses. They serve the web app and may change in any release; their description ends with "Internal".
 

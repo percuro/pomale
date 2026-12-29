@@ -7,6 +7,8 @@ All notable changes to this project are documented here. Versions follow [Semant
 - **One invitation for all apps:** an admin of the instance who connects vorzimma can let it give others an account here. Whoever gets an invitation in vorzimma then comes to a single page here: it says what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
 - **An invitation with an account that is there:** opened with the login provider, a link for a new account no longer says that this login already belongs to an account; it logs in with that account, and the link can still be used by somebody else.
 - After logging in with the provider, the page that was asked for opens, not always the start page.
+- **The same words in all apps of the household,** and one way to share a link, as a QR code too.
+- A long press on the app's icon opens today or the week (Android and desktop).
 - The API for keys made by hand is unchanged. No migration.
 
 ## 1.6.0 – connected with a tap

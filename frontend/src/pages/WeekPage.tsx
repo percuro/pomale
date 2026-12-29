@@ -93,7 +93,7 @@ export function WeekPage() {
         <div>
           <p className="subtle">{format.dateRange(start, end)}</p>
           {/* How the week stands is the headline, as on Today */}
-          <h1 data-page={t('week.title')}>
+          <h1 data-title={t('week.title')}>
             {figures.due > 0 ? <><span className="sr-only">{t('week.title')}: </span>{t('week.quota', { done: figures.done, due: figures.due })}</> : t('week.title')}
           </h1>
         </div>
