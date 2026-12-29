@@ -7,7 +7,14 @@ from app.db.database import get_db
 from app.errors import AppError
 from app.models.api_token import ApiToken
 from app.models.user import User
-from app.schemas.connect import ConnectConfirm, ConnectConfirmed, Connected, ConnectExchange, ConnectInvitation
+from app.schemas.connect import (
+    ConnectConfirm,
+    ConnectConfirmed,
+    Connected,
+    ConnectExchange,
+    ConnectInvitation,
+    ConnectInvite,
+)
 from app.services import connect_service
 from app.services.token_service import TokenService, token_for
 
@@ -36,10 +43,18 @@ def disconnect(request: Request, user: User = Depends(require_user), db: Session
 @router.post(
     "/invitations", response_model=ConnectInvitation, status_code=status.HTTP_201_CREATED, dependencies=NOT_IN_DEMO
 )
-def invite(request: Request, _user: User = Depends(require_user), db: Session = Depends(get_db)):
+def invite(
+    request: Request,
+    data: ConnectInvite | None = None,
+    _user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+):
     """A one-time invitation to this instance, valid for half an hour, for a person the overview is
-    about to send to /connect. Needs the scope "invite"."""
-    return connect_service.invite(db, request, _key(request))
+    about to send to /connect. Needs the scope "invite".
+
+    With "instead_of" the link made before stops working; if somebody already came in with it, there is
+    no other one (409)."""
+    return connect_service.invite(db, request, _key(request), data.instead_of if data else None)
 
 
 def _key(request: Request) -> ApiToken:

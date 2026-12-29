@@ -145,14 +145,15 @@ def exchange(db: Session, request: Request, code: str, verifier: str) -> dict:
     return {"token": raw, "scopes": list(grant.scopes), "account": user.display_name or user.username}
 
 
-def invite(db: Session, request: Request, key: ApiToken) -> dict:
+def invite(db: Session, request: Request, key: ApiToken, instead_of: str | None = None) -> dict:
     """A one-time link for a new account. Whether the key's owner may still invite is asked anew each
     time: who is no longer an admin cannot let anybody in through an old key either."""
     if not key.user.is_admin:
         raise AppError(403, "auth.forbidden", "Only admins may do this")
     counted = f"key-{key.id}"
     invitation_limiter.check(counted, "-")
-    token, expires_at = InvitationService(db).create_for_connection(key.user, key.label, INVITATION_FOR)
+    invitations = InvitationService(db)
+    token, expires_at = invitations.create_for_connection(key.user, key.label, INVITATION_FOR, instead_of)
     audit_service.record_failure(db, invitation_limiter, counted, request, target=key.user)
     audit_service.record(db, "token.invited", actor=key.user, target=key.user, label=key.label)
     return {"token": token, "expires_at": expires_at}

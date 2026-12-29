@@ -744,6 +744,7 @@ export const en = {
   'error.admin.self_delete': 'Delete your own account on the account page.',
   'error.admin.user_inactive': 'Reactivate the account first.',
   'error.invite.invalid': 'This link is invalid, expired or already used.',
+  'error.invite.used': 'Somebody already came in with this link.',
   'error.invite.not_found': 'Invitation not found.',
   'error.registration.closed': 'Registration is closed. Ask an admin for an invitation.',
   'error.auth.reauth_required': 'Please confirm by logging in at the provider again.',

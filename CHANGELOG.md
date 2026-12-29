@@ -16,6 +16,7 @@ All notable changes to this project are documented here. Versions follow [Semant
 - A long press on the app's icon opens today or the week (Android and desktop).
 - Fixed: a habit archived today was still open in the week, though not on Today.
 - **For keys and exports, only added:** `at_most` with the plans, days and habits of the API and in the JSON export, `quiet_since` in `GET /api/v1/days`, and a last column `at_most` in the CSV. `GET /api/v1/today` leaves limits out: they ask for nothing. A script that reads `target` itself should look at `at_most` as well.
+- Fixed: when somebody else logs in on a shared device, the notifications of the person before no longer arrive there.
 
 Upgrade notes: migration 0009 adds one column. Going back to 1.6 needs the backup from before the update.
 

@@ -192,8 +192,9 @@ class ConnectTest(unittest.TestCase):
         self.env.create_user("kim", role="admin")
         return self.env.client("kim")
 
-    def invite(self, token: str):
-        return self.call(token, "POST", "/v1/connect/invitations")
+    def invite(self, token: str, instead_of: str | None = None):
+        body = {} if instead_of is None else {"json": {"instead_of": instead_of}}
+        return self.call(token, "POST", "/v1/connect/invitations", **body)
 
     def accept(self, client, token: str, username: str):
         body = {"token": token, "username": username, "password": PASSWORD}
@@ -251,6 +252,22 @@ class ConnectTest(unittest.TestCase):
         # Not to be had by hand either
         body = {"label": "Mine", "scopes": ["invite"]}
         self.assertEqual(kim.post("/v1/account/tokens", json=body).status_code, 422)
+
+    def test_a_second_link_takes_the_place_of_the_first(self):
+        key = self.connected(self.admin(), scopes=["invite"])["token"]
+        first = self.invite(key).json()["token"]
+        made = self.invite(key, instead_of=first)
+        self.assertEqual(made.status_code, 201, made.text)
+        body = {"username": "mia", "password": PASSWORD}
+        for token, expected in ((first, 404), (made.json()["token"], 200)):
+            joined = self.env.client(None).post("/v1/invitations/accept", json={"token": token, **body})
+            self.assertEqual(joined.status_code, expected, joined.text)
+        # Whoever is in does not get another one to pass on
+        response = self.invite(key, instead_of=made.json()["token"])
+        self.assertEqual((response.status_code, code(response)), (409, "invite.used"))
+        # One that is long gone is no obstacle
+        self.assertEqual(self.invite(key, instead_of="x" * 43).status_code, 201)
+        self.assertEqual(self.invite(key, instead_of="no token").status_code, 422)
 
     def test_only_so_many_invitations_a_day(self):
         kim = self.admin()

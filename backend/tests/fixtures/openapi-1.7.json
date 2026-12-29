@@ -27,8 +27,25 @@
      "connect"
     ],
     "summary": "Invite",
-    "description": "A one-time invitation to this instance, valid for half an hour, for a person the overview is\nabout to send to /connect. Needs the scope \"invite\".\n\nAPI key: scope `invite`.",
+    "description": "A one-time invitation to this instance, valid for half an hour, for a person the overview is\nabout to send to /connect. Needs the scope \"invite\".\n\nWith \"instead_of\" the link made before stops working; if somebody already came in with it, there is\nno other one (409).\n\nAPI key: scope `invite`.",
     "operationId": "invite_v1_connect_invitations_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ConnectInvite"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Data"
+       }
+      }
+     }
+    },
     "responses": {
      "201": {
       "description": "Successful Response",
@@ -36,6 +53,16 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/ConnectInvitation"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -1010,6 +1037,25 @@
     ],
     "title": "ConnectInvitation",
     "description": "A one-time invitation; it goes to /connect in the fragment, as \"invite\"."
+   },
+   "ConnectInvite": {
+    "properties": {
+     "instead_of": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{16,128}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Instead Of"
+     }
+    },
+    "type": "object",
+    "title": "ConnectInvite",
+    "description": "Nothing in it is needed; without a body the link is simply made."
    },
    "Connected": {
     "properties": {

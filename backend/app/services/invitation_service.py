@@ -57,8 +57,13 @@ class InvitationService:
             now,
         )
 
-    def create_for_connection(self, admin: User, note: str, valid_for: timedelta) -> tuple[str, datetime]:
-        """A link the overview's server fetches for somebody on their way here (connect_service.invite)."""
+    def create_for_connection(
+        self, admin: User, note: str, valid_for: timedelta, instead_of: str | None = None
+    ) -> tuple[str, datetime]:
+        """A link the overview's server fetches for somebody on their way here (connect_service.invite).
+        With instead_of (the token of an earlier one) that one stops working."""
+        if instead_of is not None:
+            self._withdraw(instead_of)
         now = utcnow()
         invitation = Invitation(
             purpose=PURPOSE_SIGNUP,
@@ -102,6 +107,14 @@ class InvitationService:
             url=f"{get_public_url()}/invite#{token}",
             expires_at=invitation.expires_at,
         )
+
+    def _withdraw(self, token: str) -> None:
+        """Before another link takes its place. Who came in with it already does not get a second one to pass on."""
+        earlier = (Invitation.token_hash == AuthService.hash_token(token), Invitation.purpose == PURPOSE_SIGNUP)
+        if self.db.execute(delete(Invitation).where(*earlier, Invitation.used_at.is_(None))).rowcount:
+            return
+        if self.db.scalar(select(Invitation.id).where(*earlier)) is not None:
+            raise AppError(409, "invite.used", "Somebody already came in with this link")
 
     def _store(self, invitation: Invitation, now: datetime) -> str:
         """Saves the link and returns its token, which is known only now."""

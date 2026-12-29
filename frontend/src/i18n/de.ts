@@ -743,6 +743,7 @@ export const de = {
   'error.admin.self_delete': 'Den eigenen Zugang bitte im Profil löschen.',
   'error.admin.user_inactive': 'Den Zugang zuerst wieder aktivieren.',
   'error.invite.invalid': 'Dieser Link ist ungültig, abgelaufen oder schon benutzt.',
+  'error.invite.used': 'Über diesen Link ist schon jemand hereingekommen.',
   'error.invite.not_found': 'Einladung nicht gefunden.',
   'error.registration.closed': 'Die Registrierung ist geschlossen. Bitte einen Admin um eine Einladung.',
   'error.auth.reauth_required': 'Bitte bestätige, indem du dich noch einmal beim Anbieter anmeldest.',
